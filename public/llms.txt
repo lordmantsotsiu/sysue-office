@@ -1,0 +1,51 @@
+# SYSUE Office
+
+> Free online PDF, Word, Excel and PowerPoint converters that process 100% inside your browser. Your files are never uploaded: no server storage, no bandwidth fees, no account required.
+
+SYSUE Office is a document conversion suite that runs 100% locally in the browser tab. Files are read from disk into browser RAM, converted by JavaScript engines already present in the page, and returned as a download. There is no upload endpoint, no server-side storage and no account.
+
+## Execution guarantees
+
+- Processing location: browser RAM on the user's device
+- Data uploaded per conversion: 0 bytes
+- Server-side storage: 0 bytes
+- Account required: no
+- Cost: free, no watermark
+
+## Tools
+
+- [Merge PDF Files Online](https://sysueoffice.com/pdf-tools/merge-pdf/): Combine two or more PDFs into a single document. Reorder the files in the workspace, then merge them locally. The combined file is assembled in RAM and downloaded straight to your machine.
+- [Split PDF Files Online](https://sysueoffice.com/pdf-tools/split-pdf/): Break a PDF into separate files or extract a page range. Choose every-page mode for one file per page, or enter a custom range such as 1-3, 7, 11-14.
+- [Compress PDF Online Free](https://sysueoffice.com/pdf-tools/compress-pdf/): Rebuild and optimise PDF structure to strip redundant objects, duplicate fonts and metadata overhead. Compression runs on-device, so confidential documents are never exposed to a third party.
+- [Add a Watermark to a PDF](https://sysueoffice.com/pdf-tools/watermark-pdf/): Stamp a diagonal, horizontal or centred text watermark onto every page of a PDF, whether that is DRAFT, CONFIDENTIAL, sample copy or custom wording, before you send it onward.
+- [Protect PDF With a Password](https://sysueoffice.com/pdf-tools/protect-pdf/): Encrypt a PDF with 128-bit standard security. Set a password to open the file and control whether recipients may print or copy the content. Encryption happens entirely on your device.
+- [Unlock PDF Files](https://sysueoffice.com/pdf-tools/unlock-pdf/): Produce an unprotected copy of a restricted PDF. Files locked only by permissions are unlocked immediately; password-opened files are decrypted in memory with the password you supply.
+- [Convert PDF to Word Online Free](https://sysueoffice.com/pdf-tools/pdf-to-word/): Extract the text of a PDF and rebuild it as an editable .docx document. Paragraphs, headings and page breaks are reconstructed locally with pdf.js and the docx writer: no upload, no queue, no watermark.
+- [Convert PDF Table to Excel Online](https://sysueoffice.com/pdf-tools/pdf-to-excel/): Pull tabular rows out of a PDF and land them in a spreadsheet. Position-aware text extraction groups items by their x-coordinate into columns, then SheetJS writes a real .xlsx workbook.
+- [Convert PDF to PowerPoint Online](https://sysueoffice.com/pdf-tools/pdf-to-powerpoint/): Turn each page of a PDF into an editable PowerPoint slide. Headings become slide titles, remaining lines become bullets, assembled locally with pdf.js and PptxGenJS.
+- [Convert Word to PDF Online Free](https://sysueoffice.com/word-tools/word-to-pdf/): Render a .docx as a print-ready PDF straight from the browser. Mammoth reads the document, the local layout engine paints it to pages, and jsPDF writes the file. Formatting stays intact and nothing is uploaded.
+- [Convert Word Table to Excel Online Free](https://sysueoffice.com/word-tools/word-to-excel/): Lift every table out of a Word document into a spreadsheet. Mammoth converts the .docx to semantic HTML, tables become worksheets, and SheetJS writes an .xlsx with typed cells.
+- [Convert Word to PowerPoint Online](https://sysueoffice.com/word-tools/word-to-powerpoint/): Turn headings and paragraphs into a slide deck. Heading level 1 becomes a title slide or section slide, level 2 becomes a new slide, and the body text becomes bullets.
+- [Merge Word Documents Online](https://sysueoffice.com/word-tools/merge-word/): Combine several .docx files into a single document in the order you choose. Content is unpacked locally and stitched into one package, which suits contract packs, chapters and report sections.
+- [Convert Excel to Word Online](https://sysueoffice.com/excel-tools/excel-to-word/): Place a spreadsheet into a Word document as a properly formatted table. SheetJS reads the workbook, the table is written into a .docx, and the file downloads without touching a server.
+- [Convert Excel to PowerPoint Online](https://sysueoffice.com/excel-tools/excel-to-powerpoint/): Turn a spreadsheet into a presentation: each worksheet becomes a slide with its table laid out cleanly, or the first numeric column becomes a bar chart on a single slide.
+- [Convert Excel to PDF Online Free](https://sysueoffice.com/excel-tools/excel-to-pdf/): Export a spreadsheet to a paginated PDF. Tables are laid out on A4 or Letter pages with repeating headers, then written locally, which suits figures that must not be edited.
+- [Convert Excel to CSV Online](https://sysueoffice.com/excel-tools/excel-to-csv/): Export a workbook to plain CSV for imports, migrations and databases. Choose the worksheet, the delimiter and how formulas are written. Everything is parsed in browser memory.
+- [Convert PowerPoint to Word Online](https://sysueoffice.com/powerpoint-tools/powerpoint-to-word/): Turn a slide deck into an editable handout. Slide titles become headings, bullet text becomes paragraphs, and speaker notes can be carried across, all unpacked locally from the .pptx package.
+- [Convert PowerPoint to Excel Online](https://sysueoffice.com/powerpoint-tools/powerpoint-to-excel/): Land slide content in a spreadsheet: one row per slide with slide number, title, body text and notes. It is built for reviewing or translating a whole deck at once.
+- [Convert PowerPoint to PDF Online](https://sysueoffice.com/powerpoint-tools/powerpoint-to-pdf/): Export a deck to a PDF handout with one 16:9 page per slide. Titles, bullets and speaker note callouts are typeset locally so the file opens anywhere, unchanged.
+
+## Hubs
+
+- [PDF Tools](https://sysueoffice.com/pdf-tools/): Merge, split, compress, protect, watermark and convert PDF documents entirely in local memory.
+- [Word Tools](https://sysueoffice.com/word-tools/): Turn .docx files into PDF, Excel and PowerPoint, or merge contracts and reports into one document.
+- [Excel Tools](https://sysueoffice.com/excel-tools/): Convert spreadsheets to Word, PowerPoint, PDF and CSV without sending a single cell to a server.
+- [PowerPoint Tools](https://sysueoffice.com/powerpoint-tools/): Extract slide content into editable Word documents, spreadsheets and print-ready PDF decks.
+
+## Site
+
+- [Home](https://sysueoffice.com/)
+- [Privacy policy](https://sysueoffice.com/privacy/)
+- [Terms of service](https://sysueoffice.com/terms/)
+- [About](https://sysueoffice.com/about/)
+- [Contact](https://sysueoffice.com/contact/)

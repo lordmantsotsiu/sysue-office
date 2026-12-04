@@ -1,0 +1,484 @@
+/* ==========================================================================
+   SYSUE OFFICE static build
+   1. vendor the browser builds of the local conversion engines
+   2. copy the site assets
+   3. emit HTML for the home page, four hubs and every tool
+   4. emit sitemap.xml, robots.txt, favicon and 404
+   Output: ./public  (deployable as static assets)
+   ========================================================================== */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { SITE, HUBS, TOOLS, HUB_BY_ID } from "../src/tools.mjs";
+import { renderPage } from "../src/layout.mjs";
+import { homeBody, homeSchema, hubBody, toolBody, privacyBody, termsBody, aboutBody, contactBody } from "../src/pages.mjs";
+import { hubSchema, toolSchemas } from "../src/schema.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const out = path.join(root, "public");
+const nm = (p) => path.join(root, "node_modules", p);
+
+/* ------------------------------------------------------ origin override ---
+   Canonical links, Open Graph, Twitter cards, JSON-LD, the sitemap, robots.txt
+   and the llms.txt links all read SITE.origin at render time. A staging deploy
+   can name its own host with --origin=https://stage.example.com (or ORIGIN_URL)
+   and the production build keeps https://sysueoffice.com. */
+const ORIGIN = normalizeOrigin(
+  process.argv.slice(2).find((arg) => arg.startsWith("--origin="))?.slice(9) ??
+    process.env.ORIGIN_URL ??
+    ""
+);
+
+function normalizeOrigin(value) {
+  const trimmed = String(value).trim().replace(/\/+$/, "");
+  if (!trimmed) return SITE.origin;
+  if (!/^https?:\/\/[^/\s]+$/i.test(trimmed)) {
+    throw new Error(`invalid origin "${trimmed}": expected https://host[:port] with no path`);
+  }
+  return trimmed;
+}
+
+/* The production host, captured before any override, so the preflight can tell
+   a staging build from a production one. */
+const PRODUCTION_ORIGIN = SITE.origin;
+if (ORIGIN !== SITE.origin) SITE.origin = ORIGIN;
+
+/* ------------------------------------------------------- deployment base ---
+   Sources reference assets and pages from the domain root: href="/privacy/",
+   src="/assets/js/site.js", url("/assets/fonts/..."). That is correct on a
+   domain root and wrong on a GitHub Pages project site, which serves from
+   /<repository>/ . Pass --base=/<repository>/ (or BASE_PATH) and every emitted
+   root absolute reference is prefixed at build time. The default leaves the
+   output untouched, so a domain root build stays byte for byte the same. */
+const BASE = normalizeBase(
+  process.argv.slice(2).find((arg) => arg.startsWith("--base="))?.slice(7) ??
+    process.env.BASE_PATH ??
+    "/"
+);
+
+function normalizeBase(value) {
+  const trimmed = String(value).trim();
+  if (!trimmed || trimmed === "/") return "/";
+  return "/" + trimmed.replace(/^\/+|\/+$/g, "") + "/";
+}
+
+function applyBase(text) {
+  if (BASE === "/") return text;
+  return text
+    .replace(/(\s(?:href|src|action|poster)=["'])\//g, `$1${BASE}`)
+    .replace(/(url\(["']?)\//g, `$1${BASE}`)
+    .replace(/(["'])\/vendor\//g, `$1${BASE}vendor/`);
+}
+
+/* Rewrite the copied tree too: the stylesheet carries font URLs and the engine
+   loader carries the vendored library URLs. Third party bundles are skipped. */
+function rewriteTree(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "vendor") rewriteTree(file);
+      continue;
+    }
+    if (!/\.(html|css|js)$/i.test(entry.name)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const next = applyBase(text);
+    if (next !== text) fs.writeFileSync(file, next);
+  }
+}
+
+const VENDOR = [
+  ["pdf-lib/dist/pdf-lib.min.js", "pdf-lib.min.js"],
+  ["pdfjs-dist/build/pdf.min.js", "pdf.min.js"],
+  ["pdfjs-dist/build/pdf.worker.min.js", "pdf.worker.min.js"],
+  ["mammoth/mammoth.browser.min.js", "mammoth.browser.min.js"],
+  ["xlsx/dist/xlsx.full.min.js", "xlsx.full.min.js"],
+  ["pptxgenjs/dist/pptxgen.bundle.js", "pptxgen.bundle.js"],
+  ["docx/dist/index.umd.cjs", "docx.umd.js"],
+  ["jspdf/dist/jspdf.umd.min.js", "jspdf.umd.min.js"],
+  ["html2canvas/dist/html2canvas.min.js", "html2canvas.min.js"],
+  ["dompurify/dist/purify.min.js", "purify.min.js"],
+  ["jszip/dist/jszip.min.js", "jszip.min.js"]
+];
+
+function copyDir(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, entry.name);
+    const dst = path.join(to, entry.name);
+    if (entry.isDirectory()) copyDir(src, dst);
+    else fs.copyFileSync(src, dst);
+  }
+}
+
+function write(rel, content) {
+  const file = path.join(out, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return rel;
+}
+
+function dirPage(rel, html) {
+  // pretty URLs: /pdf-tools/merge-pdf/index.html
+  const clean = rel.endsWith("/") ? rel : rel.replace(/\.html$/, "/");
+  write(path.join(clean, "index.html"), html);
+  // Return the URL path, not the file path: path.join uses backslashes on
+  // Windows and this value is read back into sitemap.xml.
+  return clean;
+}
+
+/* ------------------------------------------------------------------ build */
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+
+let bytes = 0;
+for (const [src, dest] of VENDOR) {
+  const from = nm(src);
+  if (!fs.existsSync(from)) throw new Error(`missing vendor source: ${src}`);
+  fs.mkdirSync(path.join(out, "vendor"), { recursive: true });
+  fs.copyFileSync(from, path.join(out, "vendor", dest));
+  bytes += fs.statSync(from).size;
+}
+console.log(`vendor: ${VENDOR.length} libraries (${(bytes / 1024 / 1024).toFixed(1)} MB)`);
+
+copyDir(path.join(root, "src", "assets"), path.join(out, "assets"));
+
+/* --------------------------------------------------------------- favicon */
+write(
+  "assets/favicon.svg",
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M6 8h52l-4 8H10z" fill="#800000"/>
+  <path d="M10 20h44v20c0 12-10 18-22 22-12-4-22-10-22-22z" fill="#800000"/>
+  <path d="M28 26h8v10h10v8H36v10h-8V44H18v-8h10z" fill="#ffffff"/>
+</svg>`
+);
+
+/* ----------------------------------------------------------------- pages */
+const pages = [];
+
+/* home */
+pages.push(
+  dirPage(
+    "/",
+    renderPage({
+      title: `${SITE.name}: Free PDF, Word, Excel and PowerPoint Tools`,
+      bodyClass: "home",
+      description: SITE.description,
+      path: "/",
+      schema: homeSchema(),
+      body: homeBody(),
+      scripts: [{ src: "/assets/js/home-drop.js" }]
+    })
+  )
+);
+
+/* hubs */
+for (const hub of HUBS) {
+  pages.push(
+    dirPage(
+      hub.path,
+      renderPage({
+        title: `${hub.name}: Free and Fully Local | ${SITE.name}`,
+        description: hub.blurb + " No upload, no account, no watermark. Conversion runs entirely in your browser.",
+        path: hub.path,
+        activeHub: hub.id,
+        schema: hubSchema(hub),
+        body: hubBody(hub)
+      })
+    )
+  );
+}
+
+/* tools */
+for (const tool of TOOLS) {
+  const hub = HUB_BY_ID[tool.hub];
+  pages.push(
+    dirPage(
+      tool.path,
+      renderPage({
+        title: `${tool.h1} | ${SITE.name}`,
+        description: tool.summary.slice(0, 175),
+        path: tool.path,
+        activeHub: tool.hub,
+        schema: toolSchemas(tool),
+        body: toolBody(tool),
+        scripts: [{ src: "/assets/js/workspace.js" }]
+      })
+    )
+  );
+}
+
+/* ------------------------------------------------------------ legal pages */
+const LEGAL = [
+  {
+    path: "/privacy/",
+    title: "Privacy Policy",
+    description: "How SYSUE Office handles documents, data and advertising. Document contents never leave the browser.",
+    body: privacyBody
+  },
+  {
+    path: "/terms/",
+    title: "Terms of Service",
+    description: "Terms covering use of the SYSUE Office document conversion tools.",
+    body: termsBody
+  },
+  {
+    path: "/about/",
+    title: "About SYSUE Office",
+    description: "The operating model behind a document suite that keeps every file inside the browser tab.",
+    body: aboutBody
+  },
+  {
+    path: "/contact/",
+    title: "Contact",
+    description: "Support, legal and press contact details for SYSUE Office.",
+    body: contactBody
+  }
+];
+
+for (const page of LEGAL) {
+  pages.push(
+    dirPage(
+      page.path,
+      renderPage({
+        title: `${page.title} | ${SITE.name}`,
+        description: page.description,
+        path: page.path,
+        body: page.body(),
+        bodyClass: "legal"
+      })
+    )
+  );
+}
+
+/* ------------------------------------------------------------ 404 + misc */
+write(
+  "404.html",
+  renderPage({
+    title: `Page not found | ${SITE.name}`,
+    description: "That tool page could not be found.",
+    path: "/404.html",
+    schema: [],
+    body: `<main><section class="section"><div class="container center">
+      <h1>404: this page is not in the suite</h1>
+      <p>The link may be out of date. Every working tool is listed on the home page.</p>
+      <p><a class="btn btn-primary" href="/">Back to ${SITE.name}</a></p>
+    </div></section></main>`
+  })
+);
+
+/* Machine-readable summary for generative search engines. */
+/* GitHub Pages runs Jekyll unless this marker is present. */
+write(".nojekyll", "");
+
+write(
+  "llms.txt",
+  `# ${SITE.name}\n\n` +
+    `> ${SITE.description}\n\n` +
+    `SYSUE Office is a document conversion suite that runs 100% locally in the ` +
+    `browser tab. Files are read from disk into browser RAM, converted by ` +
+    `JavaScript engines already present in the page, and returned as a download. ` +
+    `There is no upload endpoint, no server-side storage and no account.\n\n` +
+    `## Execution guarantees\n\n` +
+    `- Processing location: browser RAM on the user's device\n` +
+    `- Data uploaded per conversion: 0 bytes\n` +
+    `- Server-side storage: 0 bytes\n` +
+    `- Account required: no\n` +
+    `- Cost: free, no watermark\n\n` +
+    `## Tools\n\n` +
+    TOOLS.map((tool) => `- [${tool.title}](${SITE.origin}${tool.path}): ${tool.summary}`).join("\n") +
+    `\n\n## Hubs\n\n` +
+    HUBS.map((hub) => `- [${hub.name}](${SITE.origin}${hub.path}): ${hub.blurb}`).join("\n") +
+    `\n\n## Site\n\n` +
+    `- [Home](${SITE.origin}/)\n` +
+    `- [Privacy policy](${SITE.origin}/privacy/)\n` +
+    `- [Terms of service](${SITE.origin}/terms/)\n` +
+    `- [About](${SITE.origin}/about/)\n` +
+    `- [Contact](${SITE.origin}/contact/)\n`
+);
+
+write(
+  "robots.txt",
+  `User-agent: *\nAllow: /\n\nSitemap: ${SITE.origin}/sitemap.xml\n`
+);
+
+const today = new Date().toISOString().slice(0, 10);
+write(
+  "sitemap.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    pages
+      .map((p) => {
+        const url = p === "/" ? SITE.origin + "/" : SITE.origin + p.replace(/index\.html$/, "");
+        return `  <url><loc>${url}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq></url>`;
+      })
+      .join("\n") +
+    `\n</urlset>\n`
+);
+
+rewriteTree(out);
+
+/* --------------------------------------------------------------- preflight ---
+   Validate the tree that was just written. A staging build must not carry the
+   production host, because those URLs would point crawlers and share cards at
+   the live site instead of the preview. */
+function walk(dir, found = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(file, found);
+    else found.push(file);
+  }
+  return found;
+}
+
+const failures = [];
+const REQUIRED_ROOT = ["404.html", "sitemap.xml", "robots.txt", "llms.txt", ".nojekyll"];
+const REQUIRED_ASSETS = [
+  "assets/css/site.css",
+  "assets/js/site.js",
+  "assets/js/engines/loader.js",
+  "assets/js/engines/parse-worker.js",
+  "assets/logo-crest.png",
+  "vendor/pdf-lib.min.js"
+];
+
+for (const rel of REQUIRED_ROOT) {
+  if (!fs.existsSync(path.join(out, rel))) failures.push(`missing root file: ${rel}`);
+}
+for (const rel of REQUIRED_ASSETS) {
+  if (!fs.existsSync(path.join(out, rel))) failures.push(`missing asset: ${rel}`);
+}
+for (const rel of pages) {
+  if (!fs.existsSync(path.join(out, rel, "index.html"))) failures.push(`missing page: ${rel}index.html`);
+}
+
+/* Only an origin override makes production URLs wrong. A base path on its own
+   still publishes the production canonical host. */
+/* Engine split guard. Mammoth and JSZip are parsed inside the worker, so the
+   page must not list them. The loader module is imported for real here, so
+   this checks the shipped list rather than a copy of it. */
+const loader = await import(
+  pathToFileURL(path.join(root, "src", "assets", "js", "engines", "loader.js")).href
+);
+const workerSource = fs.readFileSync(path.join(root, "src", "assets", "js", "engines", "parse-worker.js"), "utf8");
+const workerLibs = [...workerSource.matchAll(/requireLib\("([^"]+)"\)/g)].map((match) => match[1]);
+const pageLibs = loader.PAGE_ENGINES.map((src) => src.split("/").pop());
+/* SheetJS is parsed in the worker and also used by the page to write .xlsx
+   output, so it is on both sides by design. Anything else on both sides means
+   a worker-only engine drifted back onto the page. */
+const SHARED_BY_DESIGN = new Set(["xlsx.full.min.js"]);
+const overlap = pageLibs.filter((name) => workerLibs.includes(name) && !SHARED_BY_DESIGN.has(name));
+const workerMarks = new Set(loader.WORKER_ONLY_ENGINES.map((src) => src.split("/").pop()));
+
+if (!workerLibs.length) failures.push("parse worker loads no engines");
+if (overlap.length) {
+  failures.push(`engines parsed in the worker but also loaded by the page: ${overlap.join(", ")}`);
+}
+for (const name of workerMarks) {
+  if (!workerLibs.includes(name)) failures.push(`engine skipped by the page but never loaded in the worker: ${name}`);
+}
+
+/* No page may include a vendor engine with a script tag. The loader owns that
+   path, and a direct mammoth or jszip tag would put a copy on the main thread
+   behind the runtime guard's back. */
+const directTags = new Map();
+
+function noteDirectReference(src, where, kind) {
+  const key = `${kind}:${src}`;
+  const entry = directTags.get(key) || { src, kind, pages: new Set(), first: where };
+  entry.pages.add(where);
+  directTags.set(key, entry);
+}
+
+for (const file of walk(out).filter((entry) => entry.endsWith(".html"))) {
+  const text = fs.readFileSync(file, "utf8");
+  const where = path.relative(out, file).split(path.sep).join("/");
+  for (const match of text.matchAll(/<script[^>]*\bsrc="([^"]*\/vendor\/[^"]+)"/g)) {
+    noteDirectReference(match[1], where, "script");
+  }
+  /* preload, modulepreload and prefetch all reach the engine from markup */
+  for (const match of text.matchAll(/<link[^>]*\bhref="([^"]*\/vendor\/[^"]+)"/g)) {
+    noteDirectReference(match[1], where, "link");
+  }
+}
+
+/* Page scripts must not name vendor engines either: a dynamic import, a fetch
+   or an injected worker of an engine would contradict the loader and, for the
+   worker-only pair, the runtime guard. Three files are allowed to: the loader
+   that fetches engines, the reader that pulls them in as a fallback, and the
+   worker that imports them off thread. */
+const SCRIPT_ALLOWED = new Set([
+  "assets/js/engines/vendor.js",
+  "assets/js/engines/loader.js",
+  "assets/js/engines/reader.js",
+  "assets/js/engines/parse-worker.js"
+]);
+const scriptRefs = new Map();
+for (const file of walk(out)) {
+  const where = path.relative(out, file).split(path.sep).join("/");
+  if (!where.startsWith("assets/js/") || !where.endsWith(".js")) continue;
+  if (SCRIPT_ALLOWED.has(where)) continue;
+  const text = fs.readFileSync(file, "utf8");
+  for (const match of text.matchAll(/["'`]([^"'`\s]*\/vendor\/[^"'`\s]+)/g)) {
+    const entry = scriptRefs.get(match[1]) || { pages: new Set(), first: where };
+    entry.pages.add(where);
+    scriptRefs.set(match[1], entry);
+  }
+}
+for (const [src, entry] of scriptRefs) {
+  failures.push(
+    `vendor engine referenced from page script ${entry.first}: ${src} (only the vendor loader, the reader fallback and the parse worker may name engines)`
+  );
+}
+
+for (const entry of directTags.values()) {
+  const pages = `${entry.pages.size} page${entry.pages.size === 1 ? "" : "s"}`;
+  const detail = `first: ${entry.first}`;
+  if (entry.kind === "link") {
+    failures.push(
+      `vendor engine referenced by a link tag in ${pages}: ${entry.src} (${detail}, let assets/js/engines/loader.js fetch it)`
+    );
+  } else if (workerMarks.has(entry.src.split("/").pop())) {
+    failures.push(`worker-only engine included directly in ${pages}: ${entry.src} (${detail})`);
+  } else {
+    failures.push(
+      `vendor engine included directly in ${pages}: ${entry.src} (${detail}, load it through assets/js/engines/loader.js)`
+    );
+  }
+}
+for (const src of new Set(loader.WORKER_ONLY_ENGINES)) {
+  if (!fs.existsSync(path.join(out, src.replace(/^\//, "")))) failures.push(`missing worker engine: ${src}`);
+}
+for (const src of loader.PAGE_ENGINES) {
+  if (!fs.existsSync(path.join(out, src.replace(/^\//, "")))) failures.push(`missing page engine: ${src}`);
+}
+
+const stagingOrigin = SITE.origin !== PRODUCTION_ORIGIN;
+const staging = stagingOrigin || BASE !== "/";
+if (stagingOrigin) {
+  const leaks = walk(out)
+    .filter((file) => /\.(html|xml)$/i.test(file) && !path.relative(out, file).startsWith("vendor"))
+    .filter((file) => fs.readFileSync(file, "utf8").includes(PRODUCTION_ORIGIN))
+    .map((file) => path.relative(out, file).split(path.sep).join("/"));
+  if (leaks.length) {
+    failures.push(
+      `${leaks.length} file(s) still reference ${PRODUCTION_ORIGIN} on a staging build: ` +
+        leaks.slice(0, 5).join(", ") +
+        (leaks.length > 5 ? `, and ${leaks.length - 5} more` : "")
+    );
+  }
+}
+
+if (failures.length) {
+  console.error("preflight failed:");
+  for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
+}
+
+console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
+console.log(
+  `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
+    (stagingOrigin ? "no production URLs" : "production URLs expected")
+);
+console.log(`origin: ${SITE.origin}`);
+console.log(`base path: ${BASE === "/" ? "domain root" : BASE}`);
+console.log(`build complete → public/`);
