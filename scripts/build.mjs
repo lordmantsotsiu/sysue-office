@@ -302,6 +302,18 @@ write(
   `User-agent: *\nAllow: /\n\nSitemap: ${SITE.origin}/sitemap.xml\n`
 );
 
+/* ----------------------------------------------------------------- ads.txt ---
+   AdSense reads the publisher list from the host root. Ship the file written
+   in src/ads.txt, or an empty file, so /ads.txt never answers 404. An empty
+   file is valid: it says the site sells no ad inventory directly. */
+const adsSource = path.join(root, "src", "ads.txt");
+if (fs.existsSync(adsSource)) {
+  write("ads.txt", fs.readFileSync(adsSource, "utf8"));
+} else {
+  write("ads.txt", "");
+}
+console.log(`ads.txt: ${fs.existsSync(adsSource) ? "copied from src/ads.txt" : "empty file written"}`);
+
 const today = new Date().toISOString().slice(0, 10);
 write(
   "sitemap.xml",
@@ -331,7 +343,7 @@ function walk(dir, found = []) {
 }
 
 const failures = [];
-const REQUIRED_ROOT = ["404.html", "sitemap.xml", "robots.txt", "llms.txt", ".nojekyll"];
+const REQUIRED_ROOT = ["404.html", "sitemap.xml", "robots.txt", "llms.txt", "ads.txt", ".nojekyll"];
 const REQUIRED_ASSETS = [
   "assets/css/site.css",
   "assets/js/site.js",
