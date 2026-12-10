@@ -131,7 +131,7 @@
       <p>What this site can and cannot see, written against the architecture rather than a retention schedule.</p>
     </div>
     <div class="legal-doc">
-      <div class="legal-meta">Effective 11 November 2026 / Save Your Soul Uproot Evil (Pty) Ltd</div>
+      <div class="legal-meta">Effective 10 December 2026 / Save Your Soul Uproot Evil (Pty) Ltd</div>
       <h2>1. Document contents</h2>
       <p>Documents opened in any SYSUE Office tool are read from your device into browser memory. They are not transmitted, because the application contains no upload endpoint. There is no document database, object store or log that could hold your file, and no employee or contractor of Save Your Soul Uproot Evil (Pty) Ltd can access it.</p>
       <h2>2. What leaves your browser</h2>
@@ -142,11 +142,19 @@
       <p>No request carries file names, file contents, thumbnails or conversion output.</p>
       <h2>3. Cookies and advertising</h2>
       <p>The conversion tools do not set cookies and do not require an account. The advertising units may set cookies or read identifiers under the ad provider's own policy; where consent is required by law it is collected by the ad provider's consent interface. Blocking those units does not affect any conversion tool.</p>
-      <h2>4. Retention</h2>
+      <h2>4. Google sign in</h2>
+      <p>Sign in with Google is optional. Every tool works without an account. The Google sign in script loads only after you click the sign in button. Your browser then talks to Google, and Google returns an ID token. The page decodes the basic profile fields from that token inside your browser. No call about your account is made to us.</p>
+      <ul>
+        <li><strong>Fields stored.</strong> Name, email address, profile picture link and the token expiry time.</li>
+        <li><strong>Where it is stored.</strong> In your browser local storage, under the key <code>sysue.auth</code>, for this site only. The site keeps no server database, so none of these fields is written to a server or copied to us.</li>
+        <li><strong>When it is deleted.</strong> The stored session is removed when the expiry time passes, when you click the signed in button to sign out, or when you clear site data in your browser.</li>
+      </ul>
+      <p>The token is decoded for display only. The signed in state changes the button label and nothing else. No document name, document content or conversion output is added to the stored session.</p>
+      <h2>5. Retention</h2>
       <p>Converted files exist only as temporary object URLs inside the tab that created them. Reloading or closing the page discards them. We retain no copy at any point.</p>
-      <h2>5. Your rights</h2>
+      <h2>6. Your rights</h2>
       <p>Because document data never reaches us, access, correction, portability and erasure requests cannot apply to it. For questions about the pages you visited or the advertising served, write to <a href="/contact/">the contact address</a> and we will respond within a reasonable period.</p>
-      <h2>6. Changes</h2>
+      <h2>7. Changes</h2>
       <p>Material changes to this policy will be published on this page with a new effective date.</p>
     </div>
   </div>
