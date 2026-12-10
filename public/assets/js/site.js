@@ -248,8 +248,17 @@
         auto_select: false,
         use_fedcm_for_prompt: true
       });
+      /* With FedCM the callback sends only the skipped and dismissed moments,
+         so read the moment type alone. The display moment status methods stop
+         working when FedCM becomes mandatory. */
       id.prompt(function (notification) {
-        if (!notification || notification.isNotDisplayed || notification.isSkippedMoment) {
+        var moment = "";
+        try {
+          moment = notification && typeof notification.getMomentType === "function"
+            ? notification.getMomentType()
+            : "";
+        } catch (e) {}
+        if (moment === "skipped") {
           toast("Keep this page open and click Sign in with Google again if the prompt is blocked.");
         }
       });
