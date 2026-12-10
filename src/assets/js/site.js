@@ -242,7 +242,12 @@
         toast("Google sign in did not load. Check your connection or content blocker.");
         return;
       }
-      id.initialize({ client_id: AUTH_CLIENT_ID, callback: handleCredential, auto_select: false });
+      id.initialize({
+        client_id: AUTH_CLIENT_ID,
+        callback: handleCredential,
+        auto_select: false,
+        use_fedcm_for_prompt: true
+      });
       id.prompt(function (notification) {
         if (!notification || notification.isNotDisplayed || notification.isSkippedMoment) {
           toast("Keep this page open and click Sign in with Google again if the prompt is blocked.");
