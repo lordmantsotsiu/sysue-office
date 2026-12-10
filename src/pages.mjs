@@ -644,24 +644,35 @@ export function termsBody() {
     "Legal",
     "Terms of Service",
     "The conditions that apply when you use the SYSUE Office tools.",
-    "11 November 2026",
-    `<h2>1. Agreement</h2>
-      <p>By using ${esc(SITE.name)} you accept these terms. If you do not accept them, do not use the site.</p>
+    "10 December 2026",
+    `<h2>1. Acceptance of these terms</h2>
+      <p>By using ${esc(SITE.name)} you accept these terms. If you do not accept them, do not use the site. These terms apply to every page and every tool in the suite.</p>
       <h2>2. Licence</h2>
       <p>We grant you a personal, non-exclusive, revocable licence to use the tools for lawful document processing. You may use the output commercially. You may not resell the service itself, attempt to place it behind a metered paywall, or present it as your own product.</p>
-      <h2>3. Acceptable use</h2>
+      <h2>3. Files stay in your browser</h2>
+      <p>Every conversion runs inside your browser tab. The tools read your file from your device, convert it in browser memory and return a download. No file is sent to us, and no copy is stored on a server. This is also why we cannot recover a file, inspect a conversion or restore lost output.</p>
+      <ul>
+        <li><strong>Your responsibility.</strong> You must keep your own copy of every source file and every result. The tab can run out of memory, and a reload discards all output.</li>
+        <li><strong>Your rights.</strong> You must have the right to open, convert and use each file you process.</li>
+        <li><strong>Check the output.</strong> Conversion fidelity is approximate for complex layouts. Review the result before you rely on it.</li>
+      </ul>
+      <h2>4. Google sign in</h2>
+      <p>Sign in with Google is optional. Every tool works without an account. If you sign in, Google returns an ID token and the page stores the basic profile fields in your browser local storage under the key <code>sysue.auth</code>. The stored fields are your name, email address, profile picture link and the token expiry time. The session is removed when it expires, when you sign out, or when you clear site data. The site keeps no server database. The <a href="/privacy/">Privacy Policy</a> describes this in full.</p>
+      <h2>5. Acceptable use</h2>
       <ul>
         <li>Do not process material you have no right to access, including documents protected by a password you were not given.</li>
         <li>Do not use the tools to infringe copyright, distribute unlawful content or circumvent a technical measure you are not authorised to remove.</li>
         <li>Do not attempt to interfere with the site, its advertising or other users.</li>
       </ul>
-      <h2>4. No warranty</h2>
+      <h2>6. No warranty</h2>
       <p>The tools are provided on an as-is basis. Conversion fidelity depends on the source document and on browser memory. We do not warrant that output will be byte-identical to the original layout or suitable for a particular regulatory purpose. Keep your source files.</p>
-      <h2>5. Limitation of liability</h2>
+      <h2>7. Limitation of liability</h2>
       <p>To the maximum extent permitted by law, ${esc(SITE.legalName)} is not liable for indirect or consequential loss, loss of data or loss of profit arising from use of the site. Nothing in these terms limits liability that cannot lawfully be limited.</p>
-      <h2>6. Advertising</h2>
+      <h2>8. Advertising</h2>
       <p>The service is funded by display advertising. Advertisements are placed in labelled slots and are not endorsed by us.</p>
-      <h2>7. Governing law</h2>
+      <h2>9. Changes to these terms</h2>
+      <p>We may update these terms. A material change is published on this page with a new effective date. If you keep using the site after that date, the new terms apply.</p>
+      <h2>10. Governing law</h2>
       <p>These terms are governed by the laws of the Republic of South Africa. Disputes are subject to the jurisdiction of its courts.</p>`
   );
 }
