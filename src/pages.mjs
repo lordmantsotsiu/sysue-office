@@ -708,7 +708,7 @@ export function contactBody() {
     "Support, corrections and legal correspondence for SYSUE Office.",
     "11 November 2026",
     `<h2>Support</h2>
-      <p>Email <strong>admin@sysueoffice.com</strong> with the tool name, the browser and version, and the error text shown in the workspace. Do not attach confidential documents; describe the problem instead.</p>
+      <p>Email <a href="mailto:admin@sysueoffice.com">admin@sysueoffice.com</a> with the tool name, the browser and version, and the error text shown in the workspace. Do not attach confidential documents; describe the problem instead.</p>
       <h2>What we can help with</h2>
       <ul>
         <li>Conversions that fail or produce an unexpected file type.</li>
