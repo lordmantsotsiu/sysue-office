@@ -3,7 +3,7 @@
    1. vendor the browser builds of the local conversion engines
    2. copy the site assets
    3. emit HTML for the home page, four hubs and every tool
-   4. emit sitemap.xml, robots.txt, favicon and 404
+   4. emit sitemap.xml, robots.txt, favicon.ico and 404
    Output: ./public  (deployable as static assets)
    ========================================================================== */
 
@@ -144,14 +144,10 @@ console.log(`vendor: ${VENDOR.length} libraries (${(bytes / 1024 / 1024).toFixed
 copyDir(path.join(root, "src", "assets"), path.join(out, "assets"));
 
 /* --------------------------------------------------------------- favicon */
-write(
-  "assets/favicon.svg",
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M6 8h52l-4 8H10z" fill="#800000"/>
-  <path d="M10 20h44v20c0 12-10 18-22 22-12-4-22-10-22-22z" fill="#800000"/>
-  <path d="M28 26h8v10h10v8H36v10h-8V44H18v-8h10z" fill="#ffffff"/>
-</svg>`
-);
+/* Icon source files live in src/assets and are copied with the assets.
+   Browsers and crawlers look for /favicon.ico at the site root, so place a
+   copy there as well. */
+fs.copyFileSync(path.join(out, "assets", "favicon.ico"), path.join(out, "favicon.ico"));
 
 /* ----------------------------------------------------------------- pages */
 const pages = [];
@@ -343,13 +339,17 @@ function walk(dir, found = []) {
 }
 
 const failures = [];
-const REQUIRED_ROOT = ["404.html", "sitemap.xml", "robots.txt", "llms.txt", "ads.txt", ".nojekyll"];
+const REQUIRED_ROOT = ["404.html", "sitemap.xml", "robots.txt", "llms.txt", "ads.txt", ".nojekyll", "favicon.ico"];
 const REQUIRED_ASSETS = [
   "assets/css/site.css",
   "assets/js/site.js",
   "assets/js/engines/loader.js",
   "assets/js/engines/parse-worker.js",
   "assets/logo-crest.png",
+  "assets/icon-32.png",
+  "assets/icon-192.png",
+  "assets/icon-512.png",
+  "assets/apple-touch-icon.png",
   "vendor/pdf-lib.min.js"
 ];
 

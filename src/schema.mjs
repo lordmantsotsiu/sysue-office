@@ -31,7 +31,7 @@ export function toolSchemas(tool) {
       description: tool.summary,
       inLanguage: "en",
       isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.origin + "/" },
-      primaryImageOfPage: { "@type": "ImageObject", url: SITE.origin + "/assets/favicon.svg" }
+      primaryImageOfPage: { "@type": "ImageObject", url: SITE.origin + "/assets/icon-512.png" }
     }
   ];
 }
