@@ -1,14 +1,21 @@
 /* ==========================================================================
    SYSUE OFFICE HTML layout
-   Shared document shell: head metadata, crest logo lockup, mega-menu
+   Shared document shell: head metadata, shield logo lockup, mega-menu
    navigation, the four programmatic ad containers and the footer.
    ========================================================================== */
 
 import { SITE, HUBS, toolsForHub } from "./tools.mjs";
 
 /* ------------------------------------------------------------- logo mark */
+/* Same shield and cross as assets/favicon.svg, inline so the header needs no
+   extra request and is never blocked by img-src. The footer inverts it to white
+   through the existing .footer-brand .brand-mark filter. */
 export function logoMark() {
-  return `<img class="brand-mark" src="/assets/logo-crest.png" width="53" height="40" alt="${SITE.name} crest" decoding="async">`;
+  return `<svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="${SITE.name} crest" focusable="false">
+  <path d="M6 8h52l-4 8H10z" fill="#800000"/>
+  <path d="M10 20h44v20c0 12-10 18-22 22-12-4-22-10-22-22z" fill="#800000"/>
+  <path d="M28 26h8v10h10v8H36v10h-8V44H18v-8h10z" fill="#ffffff"/>
+</svg>`;
 }
 
 /* ---------------------------------------------------------- google mark */
@@ -290,7 +297,6 @@ export function renderPage({
 <meta name="twitter:image" content="${SITE.origin}/assets/social-card.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Machine-readable site summary">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/logo-crest.png" as="image" type="image/png">
 <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/arimo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
