@@ -310,15 +310,50 @@ if (fs.existsSync(adsSource)) {
 }
 console.log(`ads.txt: ${fs.existsSync(adsSource) ? "copied from src/ads.txt" : "empty file written"}`);
 
+/* --------------------------------------------------------------- sitemap ---
+   Scan the built tree instead of trusting a hand kept list. A pretty page is a
+   directory that holds index.html, and its canonical URL is that directory.
+   The 404 page answers every missing path, so it stays out. Assets, vendor
+   bundles and dot files never end in index.html, so they cannot enter. */
+function scanPages(dir, prefix = "/") {
+  const urls = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const rel = prefix + entry.name;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === "vendor" || entry.name === "assets") continue;
+      urls.push(...scanPages(full, rel + "/"));
+    } else if (entry.name === "index.html") {
+      urls.push(rel.slice(0, -"index.html".length));
+    }
+  }
+  return urls;
+}
+
+const sitemapPaths = scanPages(out).sort();
+
+/* Absolute loc, with the optional deployment base in front of the path. */
+function loc(p) {
+  return SITE.origin + BASE + p.slice(1);
+}
+
+/* Escape the five XML characters. Paths are plain ASCII today, so this only
+   protects a future page name that carries an ampersand. */
+function xml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 const today = new Date().toISOString().slice(0, 10);
 write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    pages
-      .map((p) => {
-        const url = p === "/" ? SITE.origin + "/" : SITE.origin + p.replace(/index\.html$/, "");
-        return `  <url><loc>${url}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq></url>`;
-      })
+    sitemapPaths
+      .map((p) => `  <url><loc>${xml(loc(p))}</loc><lastmod>${today}</lastmod></url>`)
       .join("\n") +
     `\n</urlset>\n`
 );
@@ -361,6 +396,34 @@ for (const rel of REQUIRED_ASSETS) {
 }
 for (const rel of pages) {
   if (!fs.existsSync(path.join(out, rel, "index.html"))) failures.push(`missing page: ${rel}index.html`);
+}
+
+/* The sitemap is read back from disk, so a truncated or stale file fails the
+   build. It must hold every page in the tree, once each, and no asset URL. */
+const sitemapFile = path.join(out, "sitemap.xml");
+if (fs.existsSync(sitemapFile)) {
+  const text = fs.readFileSync(sitemapFile, "utf8");
+  const locs = [...text.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
+  if (locs.length !== pages.length) {
+    failures.push(`sitemap lists ${locs.length} URLs, expected ${pages.length}`);
+  }
+  if (locs.length > 50000) failures.push(`sitemap exceeds the 50000 URL limit: ${locs.length}`);
+  if (!text.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) {
+    failures.push("sitemap is missing the XML declaration");
+  }
+  if (!text.trimEnd().endsWith("</urlset>")) failures.push("sitemap does not close urlset");
+  if (new Set(locs).size !== locs.length) failures.push("sitemap holds duplicate URLs");
+  if (!locs.includes(loc("/"))) failures.push("sitemap does not list the home page");
+  for (const suffix of ["404", ".html", ".png", ".ico", ".xml", ".css", ".js"]) {
+    if (locs.some((url) => url.includes(suffix))) {
+      failures.push(`sitemap holds a non-page URL (${suffix})`);
+    }
+  }
+  for (const rel of pages) {
+    if (!locs.includes(loc(rel))) failures.push(`sitemap is missing page: ${rel}`);
+  }
+  const foreign = locs.filter((url) => !url.startsWith(`${SITE.origin}${BASE}`));
+  if (foreign.length) failures.push(`sitemap holds foreign URLs: ${foreign.slice(0, 3).join(", ")}`);
 }
 
 /* Only an origin override makes production URLs wrong. A base path on its own
@@ -487,6 +550,7 @@ if (failures.length) {
 }
 
 console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
+console.log(`sitemap: ${sitemapPaths.length} URLs written`);
 console.log(
   `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
     (stagingOrigin ? "no production URLs" : "production URLs expected")
