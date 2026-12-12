@@ -398,6 +398,152 @@ for (const rel of pages) {
   if (!fs.existsSync(path.join(out, rel, "index.html"))) failures.push(`missing page: ${rel}index.html`);
 }
 
+/* ---------------------------------------------------------- icon guard ---
+   The crest icon set is easy to break from the outside: a layout edit can drop
+   a link tag, a bad export can empty a file, and a truncated PNG still opens in
+   some viewers. Each icon is checked for presence, byte size, format header and
+   the pixel size its filename promises. Every page head must then point at all
+   four icons, and the structured data must name the 512 pixel one. */
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/* Icon paths in built HTML carry the deployment base, while the files on disk
+   do not. This turns a source path into the href a page must hold. */
+function withBase(rel) {
+  return BASE === "/" ? rel : `${BASE.slice(0, -1)}${rel}`;
+}
+
+const ICONS = [
+  { file: "favicon.ico", href: "/favicon.ico", min: 1000, kind: "ico" },
+  /* The 32 pixel icon rides inside the ICO, so no page links it alone. */
+  { file: "assets/icon-32.png", href: "/assets/icon-32.png", min: 300, kind: "png", width: 32, height: 32, head: false },
+  { file: "assets/icon-192.png", href: "/assets/icon-192.png", min: 2000, kind: "png", width: 192, height: 192 },
+  { file: "assets/icon-512.png", href: "/assets/icon-512.png", min: 10000, kind: "png", width: 512, height: 512 },
+  {
+    file: "assets/apple-touch-icon.png",
+    href: "/assets/apple-touch-icon.png",
+    min: 2000,
+    kind: "png",
+    width: 180,
+    height: 180
+  }
+];
+
+const HEAD_ICONS = ICONS.filter((icon) => icon.head !== false);
+
+/* A PNG is valid here only when the signature opens it, the IHDR chunk names
+   the expected square size, and the IEND chunk closes it. A cut file has no
+   IEND, so a partial download cannot pass as a good icon. */
+function checkPng(name, buffer, width, height) {
+  if (!buffer.subarray(0, 8).equals(PNG_MAGIC)) {
+    failures.push(`icon is not a PNG: ${name}`);
+    return;
+  }
+  if (buffer.subarray(12, 16).toString("latin1") !== "IHDR") {
+    failures.push(`icon has no IHDR chunk: ${name}`);
+    return;
+  }
+  const foundWidth = buffer.readUInt32BE(16);
+  const foundHeight = buffer.readUInt32BE(20);
+  if (foundWidth !== width || foundHeight !== height) {
+    failures.push(`icon is ${foundWidth}x${foundHeight}, expected ${width}x${height}: ${name}`);
+  }
+  if (buffer.length < 8 || buffer.subarray(buffer.length - 8, buffer.length - 4).toString("latin1") !== "IEND") {
+    failures.push(`icon is truncated, no IEND chunk at the end: ${name}`);
+  }
+}
+
+/* An ICO header names the type, the layer count and the offset of each layer.
+   A layer that points past the end of the file is a broken icon even when the
+   byte size looks plausible. */
+function checkIco(name, buffer) {
+  if (buffer.length < 22) {
+    failures.push(`icon is too short to hold an ICO header: ${name}`);
+    return;
+  }
+  if (buffer.readUInt16LE(0) !== 0) failures.push(`icon ICO header reserved field is not 0: ${name}`);
+  if (buffer.readUInt16LE(2) !== 1) failures.push(`icon ICO header type is not 1 (icon): ${name}`);
+  const count = buffer.readUInt16LE(4);
+  if (count < 1) {
+    failures.push(`icon holds no image layers: ${name}`);
+    return;
+  }
+  if (6 + count * 16 > buffer.length) {
+    failures.push(`icon directory runs past the end of the file: ${name}`);
+    return;
+  }
+  const sizes = [];
+  for (let i = 0; i < count; i += 1) {
+    const at = 6 + i * 16;
+    const width = buffer[at] === 0 ? 256 : buffer[at];
+    const height = buffer[at + 1] === 0 ? 256 : buffer[at + 1];
+    const size = buffer.readUInt32LE(at + 8);
+    const offset = buffer.readUInt32LE(at + 12);
+    if (size === 0) failures.push(`icon layer ${i} is empty: ${name}`);
+    if (offset + size > buffer.length) failures.push(`icon layer ${i} runs past the end of the file: ${name}`);
+    if (width !== height) failures.push(`icon layer ${i} is not square (${width}x${height}): ${name}`);
+    sizes.push(width);
+  }
+  for (const size of [16, 32, 48]) {
+    if (!sizes.includes(size)) failures.push(`icon has no ${size} pixel layer: ${name}`);
+  }
+}
+
+for (const icon of ICONS) {
+  const file = path.join(out, icon.file);
+  if (!fs.existsSync(file)) {
+    failures.push(`missing icon: ${icon.file}`);
+    continue;
+  }
+  const buffer = fs.readFileSync(file);
+  if (buffer.length === 0) {
+    failures.push(`icon is empty: ${icon.file}`);
+    continue;
+  }
+  if (buffer.length < icon.min) {
+    failures.push(`icon is ${buffer.length} bytes, expected at least ${icon.min}: ${icon.file}`);
+  }
+  if (icon.kind === "png") checkPng(icon.file, buffer, icon.width, icon.height);
+  else checkIco(icon.file, buffer);
+}
+
+/* Every page head must hold exactly one link for each icon, and that link must
+   state its sizes. A missing tag breaks the tab icon or the home screen icon,
+   and two tags for one icon make the browser pick at random. */
+const pageFiles = walk(out).filter((file) => file.endsWith(".html"));
+for (const file of pageFiles) {
+  const text = fs.readFileSync(file, "utf8");
+  const where = path.relative(out, file).split(path.sep).join("/");
+  const tags = [...text.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]);
+  for (const icon of HEAD_ICONS) {
+    const href = withBase(icon.href);
+    const hits = tags.filter((tag) => (tag.match(/\bhref="([^"]*)"/) || [])[1] === href);
+    if (hits.length !== 1) {
+      failures.push(`page ${where} holds ${hits.length} link tags for ${icon.href}, expected 1`);
+    } else if (!/\bsizes="[^"]+"/.test(hits[0])) {
+      failures.push(`icon link ${icon.href} on ${where} has no sizes attribute`);
+    }
+  }
+  if (text.includes("favicon.svg")) {
+    failures.push(`page ${where} still points at the removed favicon.svg`);
+  }
+}
+
+/* The structured data names the 512 pixel icon as the page image. A stale or
+   foreign URL there would send crawlers and share cards to the wrong file. */
+const SCHEMA_ICON = `${SITE.origin}/assets/icon-512.png`;
+let schemaIconPages = 0;
+for (const file of pageFiles) {
+  const text = fs.readFileSync(file, "utf8");
+  if (!text.includes("primaryImageOfPage")) continue;
+  const where = path.relative(out, file).split(path.sep).join("/");
+  if (!text.includes(SCHEMA_ICON)) {
+    failures.push(`page ${where} primaryImageOfPage does not name ${SCHEMA_ICON}`);
+  } else {
+    schemaIconPages += 1;
+  }
+}
+if (!schemaIconPages) failures.push(`no page structured data names ${SCHEMA_ICON}`);
+
 /* The sitemap is read back from disk, so a truncated or stale file fails the
    build. It must hold every page in the tree, once each, and no asset URL. */
 const sitemapFile = path.join(out, "sitemap.xml");
@@ -551,6 +697,7 @@ if (failures.length) {
 
 console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
 console.log(`sitemap: ${sitemapPaths.length} URLs written`);
+console.log(`icons: ${ICONS.length} files checked across ${pageFiles.length} pages`);
 console.log(
   `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
     (stagingOrigin ? "no production URLs" : "production URLs expected")
