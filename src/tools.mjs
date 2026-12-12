@@ -17,7 +17,7 @@ export const SITE = {
   /* Google AdSense publisher ID, in the form "ca-pub-0000000000000000". Leave it
      empty and no ad code ships. Set it and the build adds the ad script to
      every page and checks that ads.txt names the same publisher. */
-  adsense: ""
+  adsense: "ca-pub-7041956902065638"
 };
 
 export const HUBS = [

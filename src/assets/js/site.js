@@ -345,7 +345,7 @@
      A second call is a no op, so two enabled slots still mean one fetch. */
   function loadAdLibrary() {
     if (!ADS_CLIENT) return false;
-    if (document.querySelector("script[data-sysue-ads]")) return true;
+    if (document.querySelector("script[data-sysue-ads], script[src*='adsbygoogle.js']")) return true;
     var script = document.createElement("script");
     script.async = true;
     script.crossOrigin = "anonymous";

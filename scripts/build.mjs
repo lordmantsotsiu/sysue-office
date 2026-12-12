@@ -550,6 +550,7 @@ if (!schemaIconPages) failures.push(`no page structured data names ${SCHEMA_ICON
    and ads.txt must name the same publisher, because AdSense reads the seller
    list from the host root. */
 const ADSENSE_LINE = `google.com, ${SITE.adsense.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0`;
+const ADSENSE_TAG = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}" crossorigin="anonymous"></script>`;
 if (SITE.adsense && !/^ca-pub-\d{16}$/.test(SITE.adsense)) {
   failures.push(`SITE.adsense is not a publisher ID like ca-pub-0000000000000000: "${SITE.adsense}"`);
 }
@@ -558,11 +559,13 @@ if (SITE.adsense) {
   if (!adsTxt.split(/\r?\n/).some((line) => line.trim() === ADSENSE_LINE)) {
     failures.push(`ads.txt must hold this line: ${ADSENSE_LINE}`);
   }
-  const loader = `src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}"`;
   for (const file of pageFiles) {
     const text = fs.readFileSync(file, "utf8");
     const where = path.relative(out, file).split(path.sep).join("/");
-    if (!text.includes(loader)) failures.push(`page ${where} does not load the AdSense script`);
+    if (!text.includes(ADSENSE_TAG)) failures.push(`page ${where} does not load the AdSense script tag`);
+    if (!/<head>[\s\S]*adsbygoogle\.js[\s\S]*<\/head>/.test(text)) {
+      failures.push(`page ${where} loads the AdSense script outside the head`);
+    }
     if (!text.includes(`name="google-adsense-account" content="${SITE.adsense}"`)) {
       failures.push(`page ${where} has no google-adsense-account meta tag`);
     }
@@ -572,6 +575,82 @@ if (SITE.adsense) {
     if (!fs.readFileSync(file, "utf8").includes("adsbygoogle.js")) continue;
     const where = path.relative(out, file).split(path.sep).join("/");
     failures.push(`page ${where} loads the AdSense script but SITE.adsense is empty`);
+  }
+}
+
+/* -------------------------------------------------------------------- CSP ---
+   vercel.json is the only place the site sets its Content-Security-Policy, so
+   a header edit is the whole policy. Read it back: while ads are on, every
+   host the ad script needs must still sit in the directive that loads it, or
+   the browser blocks the request and the slot stays empty. The second half
+   guards the policy itself, so a later edit cannot quietly open inline or
+   eval script, plugins or framing. */
+const CSP_REQUIRED = {
+  "script-src": [
+    "https://pagead2.googlesyndication.com",
+    "https://*.googlesyndication.com",
+    "https://adservice.google.com",
+    "https://*.doubleclick.net",
+    "https://www.google.com"
+  ],
+  "img-src": [
+    "https://pagead2.googlesyndication.com",
+    "https://*.googlesyndication.com",
+    "https://*.doubleclick.net"
+  ],
+  "connect-src": ["https://pagead2.googlesyndication.com", "https://*.googlesyndication.com"],
+  "frame-src": [
+    "https://googleads.g.doubleclick.net",
+    "https://tpc.googlesyndication.com",
+    "https://*.googlesyndication.com",
+    "https://www.google.com"
+  ]
+};
+
+function cspHeader() {
+  const file = path.join(root, "vercel.json");
+  if (!fs.existsSync(file)) {
+    failures.push("vercel.json is missing, so the site ships no CSP");
+    return "";
+  }
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    failures.push(`vercel.json does not parse as JSON: ${error.message}`);
+    return "";
+  }
+  for (const rule of config.headers || []) {
+    for (const header of rule.headers || []) {
+      if (String(header.key).toLowerCase() === "content-security-policy") return String(header.value);
+    }
+  }
+  return "";
+}
+
+const cspValue = cspHeader();
+if (!cspValue) {
+  failures.push("vercel.json sets no Content-Security-Policy header");
+} else {
+  const directives = new Map();
+  for (const part of cspValue.split(";")) {
+    const [name, ...sources] = part.trim().split(/\s+/).filter(Boolean);
+    if (name) directives.set(name.toLowerCase(), sources);
+  }
+  if (SITE.adsense) {
+    for (const [name, hosts] of Object.entries(CSP_REQUIRED)) {
+      const sources = directives.get(name) || [];
+      for (const host of hosts) {
+        if (!sources.includes(host)) failures.push(`CSP ${name} does not allow ${host}, which AdSense needs`);
+      }
+    }
+  }
+  const script = directives.get("script-src") || [];
+  if (script.includes("'unsafe-inline'")) failures.push("CSP script-src allows 'unsafe-inline'");
+  if (script.includes("'unsafe-eval'")) failures.push("CSP script-src allows 'unsafe-eval'");
+  if (!(directives.get("object-src") || []).includes("'none'")) failures.push("CSP object-src is not 'none'");
+  if (!(directives.get("frame-ancestors") || []).includes("'none'")) {
+    failures.push("CSP frame-ancestors is not 'none'");
   }
 }
 
@@ -729,7 +808,7 @@ if (failures.length) {
 console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
 console.log(`sitemap: ${sitemapPaths.length} URLs written`);
 console.log(`icons: ${ICONS.length} files checked across ${pageFiles.length} pages`);
-console.log(`ads: ${SITE.adsense ? `AdSense ${SITE.adsense}` : "off, SITE.adsense is empty"}`);
+console.log(`ads: ${SITE.adsense ? `AdSense ${SITE.adsense}, ads.txt and CSP checked` : "off, SITE.adsense is empty"}`);
 console.log(
   `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
     (stagingOrigin ? "no production URLs" : "production URLs expected")
