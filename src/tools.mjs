@@ -13,7 +13,11 @@ export const SITE = {
   tagline: "Private document tools that run in your browser",
   legalName: "Save Your Soul Uproot Evil (Pty) Ltd",
   description:
-    "Free online PDF, Word, Excel and PowerPoint converters that process 100% inside your browser. Your files are never uploaded: no server storage, no bandwidth fees, no account required."
+    "Free online PDF, Word, Excel and PowerPoint converters that process 100% inside your browser. Your files are never uploaded: no server storage, no bandwidth fees, no account required.",
+  /* Google AdSense publisher ID, in the form "ca-pub-0000000000000000". Leave it
+     empty and no ad code ships. Set it and the build adds the ad script to
+     every page and checks that ads.txt names the same publisher. */
+  adsense: ""
 };
 
 export const HUBS = [

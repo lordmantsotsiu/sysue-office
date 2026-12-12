@@ -249,6 +249,19 @@ function websiteSchema() {
   };
 }
 
+/* --------------------------------------------------------------- adsense ---
+   One Auto ads tag on every page. It stays out of the markup while SITE.adsense
+   is empty, so the site ships no ad request and no third party connection.
+   The publisher ID lives in src/tools.mjs, and scripts/build.mjs checks that
+   ads.txt names the same publisher. */
+function adsenseTag() {
+  if (!SITE.adsense) return "";
+  return (
+    `\n<meta name="google-adsense-account" content="${SITE.adsense}">\n` +
+    `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}" crossorigin="anonymous"></script>`
+  );
+}
+
 /* ------------------------------------------------------------------- page */
 export function renderPage({
   title,
@@ -296,7 +309,7 @@ export function renderPage({
 <link rel="preload" href="/assets/logo-crest.png" as="image" type="image/png">
 <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/arimo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/site.css">${adsenseTag()}
 ${schemas.map((s) => `<script type="application/ld+json">${json(s)}</script>`).join("\n")}
 </head>
 <body class="${bodyClass}">

@@ -544,6 +544,37 @@ for (const file of pageFiles) {
 }
 if (!schemaIconPages) failures.push(`no page structured data names ${SCHEMA_ICON}`);
 
+/* ------------------------------------------------------------ AdSense ---
+   The publisher ID sits in src/tools.mjs. While it is empty no page may load
+   the ad script. Once it is set, every page must load it with that client ID
+   and ads.txt must name the same publisher, because AdSense reads the seller
+   list from the host root. */
+const ADSENSE_LINE = `google.com, ${SITE.adsense.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0`;
+if (SITE.adsense && !/^ca-pub-\d{16}$/.test(SITE.adsense)) {
+  failures.push(`SITE.adsense is not a publisher ID like ca-pub-0000000000000000: "${SITE.adsense}"`);
+}
+if (SITE.adsense) {
+  const adsTxt = fs.existsSync(path.join(out, "ads.txt")) ? fs.readFileSync(path.join(out, "ads.txt"), "utf8") : "";
+  if (!adsTxt.split(/\r?\n/).some((line) => line.trim() === ADSENSE_LINE)) {
+    failures.push(`ads.txt must hold this line: ${ADSENSE_LINE}`);
+  }
+  const loader = `src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}"`;
+  for (const file of pageFiles) {
+    const text = fs.readFileSync(file, "utf8");
+    const where = path.relative(out, file).split(path.sep).join("/");
+    if (!text.includes(loader)) failures.push(`page ${where} does not load the AdSense script`);
+    if (!text.includes(`name="google-adsense-account" content="${SITE.adsense}"`)) {
+      failures.push(`page ${where} has no google-adsense-account meta tag`);
+    }
+  }
+} else {
+  for (const file of pageFiles) {
+    if (!fs.readFileSync(file, "utf8").includes("adsbygoogle.js")) continue;
+    const where = path.relative(out, file).split(path.sep).join("/");
+    failures.push(`page ${where} loads the AdSense script but SITE.adsense is empty`);
+  }
+}
+
 /* The sitemap is read back from disk, so a truncated or stale file fails the
    build. It must hold every page in the tree, once each, and no asset URL. */
 const sitemapFile = path.join(out, "sitemap.xml");
@@ -698,6 +729,7 @@ if (failures.length) {
 console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
 console.log(`sitemap: ${sitemapPaths.length} URLs written`);
 console.log(`icons: ${ICONS.length} files checked across ${pageFiles.length} pages`);
+console.log(`ads: ${SITE.adsense ? `AdSense ${SITE.adsense}` : "off, SITE.adsense is empty"}`);
 console.log(
   `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
     (stagingOrigin ? "no production URLs" : "production URLs expected")
