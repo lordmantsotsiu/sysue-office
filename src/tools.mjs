@@ -17,7 +17,19 @@ export const SITE = {
   /* Google AdSense publisher ID, in the form "ca-pub-0000000000000000". Leave it
      empty and no ad code ships. Set it and the build adds the ad script to
      every page and checks that ads.txt names the same publisher. */
-  adsense: "ca-pub-7041956902065638"
+  adsense: "ca-pub-7041956902065638",
+  /* Display ad unit ids, ten digits each, from AdSense > Ads > By ad unit.
+     One key per slot family on the site: leaderboard, midpage, sidebar and
+     download. The "default" id fills any slot that has no id of its own, so
+     one responsive unit can serve the whole site. An empty id keeps that box
+     as a labelled placeholder and sends no ad request. */
+  adsenseUnits: {
+    default: "7772529179",
+    leaderboard: "7772529179",
+    midpage: "7772529179",
+    sidebar: "7772529179",
+    download: "7772529179"
+  }
 };
 
 export const HUBS = [

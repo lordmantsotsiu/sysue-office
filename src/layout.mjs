@@ -22,14 +22,45 @@ function googleMark() {
 }
 
 /* ------------------------------------------------------- ad container */
-export function adSlot(id, label, size, mobileSize = "") {
+/* One key per slot family. The sizes are the creative footprints the CSS
+   reserves, so the box never shifts when the advert arrives. */
+export const AD_SLOTS = {
+  leaderboard: { label: "Leaderboard", size: "728 x 90", mobileSize: "300 x 250" },
+  midpage: { label: "Mid-page", size: "970 x 250", mobileSize: "300 x 250" },
+  sidebar: { label: "Sidebar", size: "300 x 600" },
+  download: { label: "Download", size: "Responsive" }
+};
+
+/* The unit id for one slot: its own id, else the shared default. An empty
+   result keeps the labelled placeholder and sends no ad request. */
+export function adUnitFor(key) {
+  const units = SITE.adsenseUnits || {};
+  return String(units[key] || units.default || "").trim();
+}
+
+export function adSlot(key) {
+  const slot = AD_SLOTS[key];
+  if (!slot) throw new Error(`unknown ad slot: ${key}`);
+  const id = `ad-container-${key}`;
+  const aria = `${slot.label} advertisement slot`;
+  const unit = adUnitFor(key);
+
+  /* With a publisher id and a unit id the box carries a real ad unit, so the
+     page asks for an advert as soon as the AdSense library runs. */
+  if (SITE.adsense && /^\d{10}$/.test(unit)) {
+    return `<aside class="ad-slot ad-slot-live" id="${id}" role="complementary" aria-label="${aria}">
+  <span class="ad-label">Advertisement</span>
+  <ins class="adsbygoogle" data-ad-client="${SITE.adsense}" data-ad-slot="${unit}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+</aside>`;
+  }
+
   /* Two size labels: the wide desktop unit and the narrow one. CSS shows the
      label that matches the rendered footprint, so a phone never advertises
      a 728x90 box it is not drawing. */
-  const sizeLabel = mobileSize
-    ? `<span class="ad-size ad-size-wide">${label} ${size}</span><span class="ad-size ad-size-tight">${label} ${mobileSize}</span>`
-    : `<span class="ad-size">${label} ${size}</span>`;
-  return `<aside class="ad-slot" id="${id}" role="complementary" aria-label="${label} advertisement slot">
+  const sizeLabel = slot.mobileSize
+    ? `<span class="ad-size ad-size-wide">${slot.label} ${slot.size}</span><span class="ad-size ad-size-tight">${slot.label} ${slot.mobileSize}</span>`
+    : `<span class="ad-size">${slot.label} ${slot.size}</span>`;
+  return `<aside class="ad-slot" id="${id}" role="complementary" aria-label="${aria}">
   <span class="ad-label">Advertisement</span>
   ${sizeLabel}
 </aside>`;

@@ -152,7 +152,7 @@ function workspace(tool) {
         <span><b>In-tab processing.</b> ${esc(tool.title)} runs against files already in this tab. Nothing is uploaded, stored or shared.</span>
       </div>
 
-      ${adSlot("ad-container-sidebar", "Sidebar", "300 x 600")}
+      ${adSlot("sidebar")}
     </aside>
   </div>
 </section>`;
@@ -318,7 +318,7 @@ export function homeBody() {
   </div>
 </div>
 
-<div class="container">${adSlot("ad-container-leaderboard", "Leaderboard", "728 x 90", "300 x 250")}</div>
+<div class="container">${adSlot("leaderboard")}</div>
 
 <section class="section">
   <div class="container">
@@ -331,7 +331,7 @@ export function homeBody() {
   </div>
 </section>
 
-<div class="container">${adSlot("ad-container-midpage", "Mid-page", "970 x 250", "300 x 250")}</div>
+<div class="container">${adSlot("midpage")}</div>
 
 <section class="section section-alt">
   <div class="container">
@@ -475,11 +475,11 @@ export function hubBody(hub) {
       <div class="tool-tags">${hub.keywords.map((k) => `<span class="tag">${esc(k)}</span>`).join("")}<span class="tag local">Zero upload</span></div>
     </div>
 
-    ${adSlot("ad-container-leaderboard", "Leaderboard", "728 x 90", "300 x 250")}
+    ${adSlot("leaderboard")}
 
     <div class="tool-cards" style="margin-top:26px">${tools.map(toolCard).join("\n")}</div>
 
-    ${adSlot("ad-container-midpage", "Mid-page", "970 x 250", "300 x 250")}
+    ${adSlot("midpage")}
 
     <div class="section-head" style="margin-top:38px">
       ${sectionKicker("Operating principles")}
@@ -528,7 +528,7 @@ export function toolBody(tool) {
 
       ${workspace(tool)}
 
-      ${adSlot("ad-container-download", "Download", "Responsive")}
+      ${adSlot("download")}
 
       <section class="section" style="padding:36px 0 0" id="how">
         <div class="section-head">${sectionKicker("Procedure")}<h2>How to ${esc(tool.title.replace(/ Online.*$/, "").toLowerCase())}</h2></div>
@@ -539,7 +539,7 @@ export function toolBody(tool) {
         </div>
       </section>
 
-      ${adSlot("ad-container-leaderboard", "Leaderboard", "728 x 90", "300 x 250")}
+      ${adSlot("leaderboard")}
 
       <section class="section" style="padding:36px 0 0" id="faq">
         <div class="section-head">${sectionKicker("Reference")}<h2>${esc(tool.title)}: questions and answers</h2></div>

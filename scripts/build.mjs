@@ -551,6 +551,14 @@ if (!schemaIconPages) failures.push(`no page structured data names ${SCHEMA_ICON
    list from the host root. */
 const ADSENSE_LINE = `google.com, ${SITE.adsense.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0`;
 const ADSENSE_TAG = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}" crossorigin="anonymous"></script>`;
+/* One key per slot family. A slot with no id of its own uses the shared
+   default, the same rule src/layout.mjs applies when it writes the markup. */
+const AD_KEYS = ["leaderboard", "midpage", "sidebar", "download"];
+const AD_DEFAULT = String((SITE.adsenseUnits || {}).default || "").trim();
+const AD_UNITS = Object.fromEntries(
+  AD_KEYS.map((key) => [key, String((SITE.adsenseUnits || {})[key] || "").trim() || AD_DEFAULT])
+);
+const AD_LIVE = AD_KEYS.filter((key) => AD_UNITS[key]);
 if (SITE.adsense && !/^ca-pub-\d{16}$/.test(SITE.adsense)) {
   failures.push(`SITE.adsense is not a publisher ID like ca-pub-0000000000000000: "${SITE.adsense}"`);
 }
@@ -568,6 +576,28 @@ if (SITE.adsense) {
     }
     if (!text.includes(`name="google-adsense-account" content="${SITE.adsense}"`)) {
       failures.push(`page ${where} has no google-adsense-account meta tag`);
+    }
+  }
+
+  /* A unit id is ten digits. Each placed slot must then carry an ins element
+     with that client and unit id, or the box stays a placeholder and earns
+     nothing. The regex reads the whole aside, so a missing ins is caught even
+     when the placeholder copy is gone. */
+  for (const key of AD_LIVE) {
+    const unit = AD_UNITS[key];
+    if (!/^\d{10}$/.test(unit)) {
+      failures.push(`SITE.adsenseUnits.${key} is not a ten digit unit id: "${unit}"`);
+      continue;
+    }
+    const aside = new RegExp(`<aside class="ad-slot[^"]*" id="ad-container-${key}"[\\s\\S]*?</aside>`, "g");
+    for (const file of pageFiles) {
+      const text = fs.readFileSync(file, "utf8");
+      const where = path.relative(out, file).split(path.sep).join("/");
+      for (const block of text.match(aside) || []) {
+        if (!block.includes(`data-ad-client="${SITE.adsense}"`) || !block.includes(`data-ad-slot="${unit}"`)) {
+          failures.push(`page ${where} slot ${key} has no ad unit for ${unit}`);
+        }
+      }
     }
   }
 } else {
@@ -808,7 +838,7 @@ if (failures.length) {
 console.log(`pages: ${pages.length} (+404, robots, sitemap, llms.txt)`);
 console.log(`sitemap: ${sitemapPaths.length} URLs written`);
 console.log(`icons: ${ICONS.length} files checked across ${pageFiles.length} pages`);
-console.log(`ads: ${SITE.adsense ? `AdSense ${SITE.adsense}, ads.txt and CSP checked` : "off, SITE.adsense is empty"}`);
+console.log(`ads: ${SITE.adsense ? `AdSense ${SITE.adsense}, ${AD_LIVE.length} of ${AD_KEYS.length} units, ads.txt and CSP checked` : "off, SITE.adsense is empty"}`);
 console.log(
   `preflight: ${pages.length} pages, ${REQUIRED_ROOT.length} root files, ` +
     (stagingOrigin ? "no production URLs" : "production URLs expected")

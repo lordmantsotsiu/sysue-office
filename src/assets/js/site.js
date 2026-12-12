@@ -301,103 +301,16 @@
   });
 
   /* --------------------------------------------------------- ad containers
-     Programmatic slots. Nothing loads and nothing is sold until a publisher
-     id is supplied. Set it before this script runs, from another same-origin
-     script:
-
-       window.SYSUE_ADS = {
-         client: "ca-pub-0000000000000000",          // publisher id
-         slots: {
-           leaderboard: "0000000000",                 // numeric unit ids
-           midpage: "0000000000",
-           sidebar: "0000000000",
-           download: "0000000000"  // zeros only: replace every one of these
-         }
-       };
-
-     A unit id is the 10 digit number from the AdSense dashboard. It is not
-     the container id. A slot without a numeric unit id keeps its labelled
-     placeholder, so a half finished setup never leaves a blank box. Without
-     a valid client id every container keeps its placeholder and the layout
-     never shifts.
-
-     The AdSense library is injected here at run time, and only when a client
-     id is present. The pushed queue fills once the library arrives, so no ad
-     request leaves the page before then. Kept in a script file rather than an
-     inline block so the page ships with no inline JavaScript. */
-  var AD_LIBRARY = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
-  var AD_CONFIG = window.SYSUE_ADS || {};
-  var ADS_CLIENT = /^ca-pub-\d+$/.test(String(AD_CONFIG.client || "")) ? AD_CONFIG.client : "";
-  var AD_UNITS = AD_CONFIG.slots || {};
-  var AD_SLOTS = [
-    { id: "ad-container-leaderboard", unit: "leaderboard", label: "Leaderboard", size: "728 x 90", mobileSize: "300 x 250" },
-    { id: "ad-container-midpage", unit: "midpage", label: "Mid-page", size: "970 x 250", mobileSize: "300 x 250" },
-    { id: "ad-container-sidebar", unit: "sidebar", label: "Sidebar", size: "300 x 600" },
-    { id: "ad-container-download", unit: "download", label: "Download", size: "Responsive" }
-  ];
-
-  function adUnitId(name) {
-    var value = String(AD_UNITS[name] || "").trim();
-    return /^\d+$/.test(value) ? value : "";
-  }
-
-  /* One library load per page, with the publisher id in the query string.
-     A second call is a no op, so two enabled slots still mean one fetch. */
-  function loadAdLibrary() {
-    if (!ADS_CLIENT) return false;
-    if (document.querySelector("script[data-sysue-ads], script[src*='adsbygoogle.js']")) return true;
-    var script = document.createElement("script");
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.setAttribute("data-sysue-ads", "");
-    script.src = AD_LIBRARY + "?client=" + encodeURIComponent(ADS_CLIENT);
-    script.onerror = function () {
-      script.remove();
-    };
-    document.head.appendChild(script);
-    return true;
-  }
-
-  var adsWanted = false;
-
-  AD_SLOTS.forEach(function (slot) {
-    var host = document.getElementById(slot.id);
-    if (!host) return;
-    host.setAttribute("role", "complementary");
-    host.setAttribute("aria-label", slot.label + " advertisement slot");
-
-    var unit = adUnitId(slot.unit);
-
-    if (ADS_CLIENT && unit) {
-      host.innerHTML = "";
-      var ins = document.createElement("ins");
-      ins.className = "adsbygoogle";
-      ins.style.display = "block";
-      ins.style.width = "100%";
-      ins.setAttribute("data-ad-client", ADS_CLIENT);
-      ins.setAttribute("data-ad-slot", unit);
-      ins.setAttribute("data-ad-format", "auto");
-      ins.setAttribute("data-full-width-responsive", "true");
-      host.appendChild(ins);
-      adsWanted = true;
-    } else {
-      host.innerHTML =
-        '<span class="ad-label">Advertisement</span>' +
-        '<span class="ad-size ad-size-wide">' + slot.label + " " + slot.size + "</span>" +
-        (slot.mobileSize
-          ? '<span class="ad-size ad-size-tight">' + slot.label + " " + slot.mobileSize + "</span>"
-          : "");
-    }
-  });
-
-  if (adsWanted && loadAdLibrary()) {
-    /* Queue one fill request per rendered unit. The library replays the queue. */
-    AD_SLOTS.forEach(function (slot) {
-      if (!adUnitId(slot.unit)) return;
-      var host = document.getElementById(slot.id);
-      if (!host || !host.querySelector("ins.adsbygoogle")) return;
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-    });
+     The build writes one ins.adsbygoogle element per ad slot, with the
+     publisher id and the unit id already in the markup (see adSlot in
+     src/layout.mjs). This script only says the units are ready: one queue
+     push per ins, which fills the box in place. An unset unit id leaves the
+     labelled placeholder and no ins, so nothing is pushed for it. Kept in a
+     script file rather than an inline block so the page ships no inline
+     JavaScript. */
+  var adUnits = document.querySelectorAll(".ad-slot ins.adsbygoogle[data-ad-slot]");
+  for (var adIndex = 0; adIndex < adUnits.length; adIndex += 1) {
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (err) {}
   }
 
   /* ---------------------------------------------------------------- toast */
