@@ -633,6 +633,7 @@ const CSP_REQUIRED = {
     "https://googleads.g.doubleclick.net",
     "https://tpc.googlesyndication.com",
     "https://*.googlesyndication.com",
+    "https://ep2.adtrafficquality.google",
     "https://www.google.com"
   ]
 };
