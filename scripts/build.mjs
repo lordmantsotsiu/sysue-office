@@ -626,7 +626,9 @@ const CSP_REQUIRED = {
   "img-src": [
     "https://pagead2.googlesyndication.com",
     "https://*.googlesyndication.com",
-    "https://*.doubleclick.net"
+    "https://*.doubleclick.net",
+    "https://ep1.adtrafficquality.google",
+    "https://ep2.adtrafficquality.google"
   ],
   "connect-src": ["https://pagead2.googlesyndication.com", "https://*.googlesyndication.com"],
   "frame-src": [
