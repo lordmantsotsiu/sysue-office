@@ -635,8 +635,8 @@ export function privacyBody() {
       <p>These identifiers belong to Google and its partners, not to us. We do not read them, we do not join them to anything, and we keep no profile of you. Where the law requires consent, usually in the European Economic Area, the United Kingdom and Switzerland, Google shows a consent message before it serves personalised ads. Blocking or clearing the ad cookies does not affect any conversion tool.</p>
       <h2>5. How to manage ad and cookie choices</h2>
       <ul>
-        <li><strong>Google ad settings.</strong> Turn off personalised advertising, or see and remove the interest categories linked to your Google account, at <a href="https://myadsettings.google.com/" rel="nofollow noopener" target="_blank">myadsettings.google.com</a>.</li>
-        <li><strong>Google Ads Settings and partner opt out.</strong> Google explains how it uses cookies in advertising, and how to opt out of personalised ads from Google and from many of its partners, at <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">policies.google.com/technologies/ads</a>.</li>
+        <li><strong>Google ad settings.</strong> Turn off personalised advertising, or see and remove the interest categories linked to your Google account, in My Ad Center at <a href="https://myadcenter.google.com/" rel="nofollow noopener" target="_blank">myadcenter.google.com</a>, or in Ad Settings at <a href="https://adssettings.google.com/" rel="nofollow noopener" target="_blank">adssettings.google.com</a>.</li>
+        <li><strong>Google ad cookies and partner opt out.</strong> Google explains how it uses cookies in advertising, and how to opt out of personalised ads from Google and from many of its partners, at <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">policies.google.com/technologies/ads</a>.</li>
         <li><strong>Your browser.</strong> Every major browser lets you block third party cookies, delete stored cookies and site data, and browse in a private window that clears them when it closes. Your browser help pages describe the exact steps.</li>
         <li><strong>Ad blockers.</strong> An ad blocker that stops the Google ad script will stop the ads. Every tool keeps working.</li>
       </ul>
@@ -711,7 +711,7 @@ export function aboutBody() {
       <ul>
         <li><strong>Static delivery.</strong> The site is prerendered HTML, one stylesheet and pre-bundled engines. There is no application server and no database.</li>
         <li><strong>Client engines.</strong> pdf-lib and pdf.js for PDF, Mammoth and docx for Word, SheetJS for Excel, PptxGenJS for PowerPoint, jsPDF for typesetting.</li>
-        <li><strong>Structural advertising.</strong> Four fixed slots with reserved dimensions, placed outside the interaction path so the workspace never shifts.</li>
+        <li><strong>Structural advertising.</strong> Labelled ad slots with reserved dimensions, placed outside the interaction path so the workspace never shifts.</li>
       </ul>
       <h2>Limits we state plainly</h2>
       <p>Scanned PDFs without a text layer cannot be converted to text or spreadsheets without OCR, and the tools report that instead of inventing content. Layout fidelity for complex Word and PowerPoint files is approximate, because a browser engine re-typesets what it reads. Documents that require more memory than the tab can allocate will fail, and the workspace says so.</p>
