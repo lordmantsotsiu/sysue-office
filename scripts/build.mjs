@@ -703,6 +703,78 @@ if (!cspValue) {
   }
 }
 
+/* -------------------------------------------------------- redirect guard ---
+   vercel.json sends a guessed cross-hub path, a real tool slug under a hub
+   that does not hold it, to the tool's real page. That list is static and
+   copied by hand, so read it back from src/tools.mjs: every tool must be
+   reachable from the three other hubs in both slash forms, every destination
+   must be a page this build wrote, and no source may sit on a page the site
+   really serves, or the CDN answers a redirect where content exists.
+   The guard only reports; it never rewrites vercel.json. */
+const vercelFile = path.join(root, "vercel.json");
+const builtPages = new Set(pages);
+if (fs.existsSync(vercelFile)) {
+  let config = null;
+  try {
+    config = JSON.parse(fs.readFileSync(vercelFile, "utf8"));
+  } catch {
+    /* cspHeader() already fails the build on a file that does not parse. */
+  }
+  if (config) {
+    const rules = Array.isArray(config.redirects) ? config.redirects : [];
+    const bySource = new Map();
+    for (const rule of rules) {
+      const source = typeof rule.source === "string" ? rule.source : "";
+      if (!source.startsWith("/")) {
+        failures.push(`vercel.json redirect source is not a path: ${JSON.stringify(rule.source)}`);
+        continue;
+      }
+      if (bySource.has(source)) failures.push(`vercel.json redirects the same source twice: ${source}`);
+      bySource.set(source, rule);
+    }
+
+    const expected = new Map();
+    for (const tool of TOOLS) {
+      const slug = tool.path.split("/").filter(Boolean).pop();
+      for (const hub of HUBS) {
+        const wrong = `/${hub.path.split("/").filter(Boolean)[0]}/${slug}/`;
+        if (wrong === tool.path) continue;
+        expected.set(wrong, tool.path);
+        expected.set(wrong.slice(0, -1), tool.path);
+      }
+    }
+
+    for (const [source, destination] of expected) {
+      const rule = bySource.get(source);
+      if (!rule) {
+        failures.push(`vercel.json has no redirect for the guessed path ${source}`);
+        continue;
+      }
+      if (rule.destination !== destination) {
+        failures.push(`vercel.json sends ${source} to ${rule.destination}, expected ${destination}`);
+      }
+      if (rule.permanent !== true) failures.push(`vercel.json redirect is not permanent: ${source}`);
+    }
+
+    for (const [source, rule] of bySource) {
+      const destination = typeof rule.destination === "string" ? rule.destination : "";
+      if (builtPages.has(source)) failures.push(`vercel.json redirect covers a built page: ${source}`);
+      if (source === destination) failures.push(`vercel.json redirect points at itself: ${source}`);
+      if (!builtPages.has(destination)) {
+        failures.push(`vercel.json redirect lands on no built page: ${source} -> ${destination}`);
+      }
+      const bare = source.endsWith("/") ? source.slice(0, -1) : source;
+      if (!bySource.has(bare) || !bySource.has(`${bare}/`)) {
+        failures.push(`vercel.json redirect has no matching slash form: ${bare}`);
+      }
+      const onDisk = source.slice(BASE === "/" ? 1 : BASE.replace(/\/$/, "").length);
+      if (onDisk && fs.existsSync(path.join(out, onDisk))) {
+        failures.push(`vercel.json redirect covers a path the build writes: ${source}`);
+      }
+    }
+  }
+}
+
 /* The sitemap is read back from disk, so a truncated or stale file fails the
    build. It must hold every page in the tree, once each, and no asset URL. */
 const sitemapFile = path.join(out, "sitemap.xml");
