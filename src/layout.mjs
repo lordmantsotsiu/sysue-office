@@ -207,6 +207,7 @@ export function organizationSchema() {
     alternateName: ["SYSUE", "SYSUE Office"],
     url: SITE.origin + "/",
     logo: SITE.origin + "/assets/icon-512.png",
+    sameAs: ["https://linkedin.com/company/sysueoffice", "https://www.instagram.com/sysueoffice"],
     description:
       "SYSUE Office is a portfolio of free, local-first browser utilities under the Save Your Soul Uproot Evil (SYSUE) conglomerate, where files stay on the user's device.",
     knowsAbout: [

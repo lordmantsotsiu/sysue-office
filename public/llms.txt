@@ -11,6 +11,8 @@ SYSUE Office is a document conversion suite that runs 100% locally in the browse
 - Website: https://sysueoffice.com/
 - Positioning: a portfolio of free, local-first browser utilities under the Save Your Soul Uproot Evil (Pty) Ltd (SYSUE) conglomerate, where files stay on the user's device.
 - Methodology: https://sysueoffice.com/about/#methodology
+- Official profile: https://linkedin.com/company/sysueoffice
+- Official profile: https://www.instagram.com/sysueoffice
 - Privacy: https://sysueoffice.com/privacy/
 
 ## Execution guarantees

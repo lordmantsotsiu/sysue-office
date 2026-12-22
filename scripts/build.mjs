@@ -288,6 +288,8 @@ write(
     `- Website: ${SITE.origin}/\n` +
     `- Positioning: a portfolio of free, local-first browser utilities under the ${SITE.legalName} (SYSUE) conglomerate, where files stay on the user's device.\n` +
     `- Methodology: ${SITE.origin}/about/#methodology\n` +
+    `- Official profile: https://linkedin.com/company/sysueoffice\n` +
+    `- Official profile: https://www.instagram.com/sysueoffice\n` +
     `- Privacy: ${SITE.origin}/privacy/\n\n` +
     `## Execution guarantees\n\n` +
     `- Processing location: browser RAM on the user's device\n` +
@@ -838,6 +840,45 @@ for (const src of loader.PAGE_ENGINES) {
    FAQ block and the visible FAQ must hold the same number of items. */
 const titlesSeen = new Map();
 const descriptionsSeen = new Map();
+
+/* One Organization node is published on every page, so its sameAs list must
+   hold real profile links only: HTTPS, unique, no empty or placeholder value.
+   The list is collected once and compared across pages and with llms.txt. */
+const SAME_AS_PLACEHOLDER = /example\.(com|org|net)|placeholder|your[-_ ]?(domain|profile|handle|url)|changeme|\btbd\b|\btodo\b|\bxxx\b|linkedin\.com\/in[\/]|instagram\.com\/your/i;
+let organizationSameAs = null;
+const organizationProfiles = new Set();
+
+function checkSameAs(where, list) {
+  if (!Array.isArray(list) || list.length === 0) {
+    failures.push(`page ${where} Organization has an empty sameAs list`);
+    return;
+  }
+  const seen = new Set();
+  for (const entry of list) {
+    if (typeof entry !== "string" || !entry.trim()) {
+      failures.push(`page ${where} Organization sameAs holds an empty or non-string entry`);
+      continue;
+    }
+    if (entry !== entry.trim()) failures.push(`page ${where} Organization sameAs entry has surrounding spaces: "${entry}"`);
+    let parsed = null;
+    try {
+      parsed = new URL(entry);
+    } catch {
+      failures.push(`page ${where} Organization sameAs is not a valid URL: ${entry}`);
+      continue;
+    }
+    if (parsed.protocol !== "https:") failures.push(`page ${where} Organization sameAs is not HTTPS: ${entry}`);
+    if (!parsed.hostname.includes(".")) failures.push(`page ${where} Organization sameAs has no real host: ${entry}`);
+    if (SAME_AS_PLACEHOLDER.test(entry)) failures.push(`page ${where} Organization sameAs looks like a placeholder: ${entry}`);
+    const key = entry.toLowerCase();
+    if (seen.has(key)) failures.push(`page ${where} Organization sameAs repeats ${entry}`);
+    seen.add(key);
+    organizationProfiles.add(entry);
+  }
+  const signature = list.join("|");
+  if (organizationSameAs === null) organizationSameAs = signature;
+  else if (organizationSameAs !== signature) failures.push(`page ${where} Organization sameAs differs from the other pages`);
+}
 const TOOL_TYPES = ["Organization", "WebSite", "SoftwareApplication", "HowTo", "FAQPage", "BreadcrumbList", "WebPage"];
 
 function urlPathOf(where) {
@@ -895,6 +936,7 @@ for (const file of pageFiles) {
         if (item.name !== SITE.name) failures.push(`page ${where} Organization name is "${item.name}", expected "${SITE.name}"`);
         if (item.legalName !== SITE.legalName) failures.push(`page ${where} Organization legalName drifts from ${SITE.legalName}`);
         if (item.url !== SITE.origin + "/") failures.push(`page ${where} Organization url is not ${SITE.origin}/`);
+        checkSameAs(where, item.sameAs);
       }
     }
   }
@@ -928,6 +970,17 @@ for (const tool of TOOLS) {
 }
 for (const id of Object.keys(TOOL_ANSWERS)) {
   if (!TOOLS.some((tool) => tool.id === id)) failures.push(`answers.mjs names unknown tool ${id}`);
+}
+
+/* The machine-readable summary must name the same profiles as the JSON-LD,
+   so an answer engine and a crawler read one list. */
+if (!organizationProfiles.size) {
+  failures.push("no Organization sameAs profile was found in the built pages");
+} else {
+  const llms = fs.readFileSync(path.join(out, "llms.txt"), "utf8");
+  for (const url of organizationProfiles) {
+    if (!llms.includes(url)) failures.push(`llms.txt Entity section is missing the profile ${url}`);
+  }
 }
 
 const stagingOrigin = SITE.origin !== PRODUCTION_ORIGIN;
