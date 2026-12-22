@@ -642,6 +642,35 @@ body.nav-open { overflow: hidden; }
 }
 .related a:hover { border-color: var(--crimson); color: var(--crimson); text-decoration: none; }
 
+/* ----------------------------------------------------- answer and compare */
+/* Direct answer for answer engines: one readable paragraph under the tool,
+   with a crimson edge so it reads as a summary, not as another card. */
+.answer {
+  margin-top: 32px; padding: 22px 24px;
+  background: #fff; border: 1px solid var(--line-strong); border-left: 3px solid var(--crimson);
+}
+.answer h2 { font-size: 1.08rem; margin-bottom: 10px; }
+/* In-text links must be distinguishable without colour alone. */
+.tool-main p a { text-decoration: underline; text-underline-offset: 2px; }
+.answer p { margin: 0; color: var(--slate-600); font-size: 0.95rem; max-width: 76ch; }
+.answer .answer-note { margin-top: 12px; font-size: 0.82rem; color: var(--slate-500); }
+
+.compare-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+.compare { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.compare th, .compare td { text-align: left; vertical-align: top; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.compare thead th { background: var(--slate-50); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate-500); }
+.compare tbody th { font-weight: 600; color: var(--slate-800); width: 24%; }
+.compare td { color: var(--slate-600); }
+.compare td.local { color: var(--slate-800); font-weight: 600; }
+.compare tbody tr:last-child th, .compare tbody tr:last-child td { border-bottom: 0; }
+
+@media (max-width: 620px) {
+  .answer { padding: 18px 18px; margin-top: 24px; }
+  .compare { font-size: 0.82rem; }
+  .compare th, .compare td { padding: 10px 12px; }
+  .compare tbody th { width: 32%; }
+}
+
 /* -------------------------------------------------------------- legal pages */
 .legal-doc { max-width: 74ch; }
 .legal-doc h2 { margin-top: 34px; font-size: 1.2rem; }

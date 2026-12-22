@@ -26,11 +26,13 @@ export function toolSchemas(tool) {
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
+      "@id": canonical + "#webpage",
       name: tool.title,
       url: canonical,
       description: tool.summary,
       inLanguage: "en",
-      isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.origin + "/" },
+      isPartOf: { "@id": SITE.origin + "/#website" },
+      about: { "@id": SITE.origin + "/#organization" },
       primaryImageOfPage: { "@type": "ImageObject", url: SITE.origin + "/assets/icon-512.png" }
     }
   ];
@@ -44,11 +46,13 @@ export function hubSchema(hub) {
     {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
+      "@id": canonical + "#webpage",
       name: `${hub.name} | ${SITE.name}`,
       url: canonical,
       description: hub.blurb,
       inLanguage: "en",
-      isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.origin + "/" },
+      isPartOf: { "@id": SITE.origin + "/#website" },
+      about: { "@id": SITE.origin + "/#organization" },
       mainEntity: {
         "@type": "ItemList",
         itemListElement: tools.map((t, i) => ({
@@ -78,7 +82,28 @@ export function hubSchema(hub) {
       description: hub.blurb,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
       featureList: tools.map((t) => t.title).join("; "),
-      publisher: { "@type": "Organization", name: SITE.legalName, url: SITE.origin }
+      publisher: { "@id": SITE.origin + "/#organization" }
     }
+  ];
+}
+
+/* About and contact pages: a WebPage that names the organization, so the
+   entity is described in structured data on the route that explains it. */
+export function companyPageSchema(path, type, name, description) {
+  const canonical = SITE.origin + path;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": type,
+      "@id": canonical + "#webpage",
+      name,
+      url: canonical,
+      description,
+      inLanguage: "en",
+      isPartOf: { "@id": SITE.origin + "/#website" },
+      about: { "@id": SITE.origin + "/#organization" },
+      mainEntity: { "@id": SITE.origin + "/#organization" }
+    },
+    breadcrumbSchema([{ name: "Home", path: "/" }, { name, path }], canonical)
   ];
 }

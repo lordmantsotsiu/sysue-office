@@ -13,7 +13,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { SITE, HUBS, TOOLS, HUB_BY_ID } from "../src/tools.mjs";
 import { renderPage } from "../src/layout.mjs";
 import { homeBody, homeSchema, hubBody, toolBody, privacyBody, termsBody, aboutBody, contactBody } from "../src/pages.mjs";
-import { hubSchema, toolSchemas } from "../src/schema.mjs";
+import { hubSchema, toolSchemas, companyPageSchema } from "../src/schema.mjs";
+import { TOOL_ANSWERS } from "../src/answers.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "public");
@@ -221,14 +222,19 @@ const LEGAL = [
   {
     path: "/about/",
     title: "About SYSUE Office",
-    description: "The operating model behind a document suite that keeps every file inside the browser tab.",
-    body: aboutBody
+    description:
+      "About the SYSUE Office portfolio of local-first browser utilities: how files stay on your device and how each privacy claim is verified.",
+    body: aboutBody,
+    schema: () =>
+      companyPageSchema("/about/", "AboutPage", "About SYSUE Office", "How SYSUE Office runs every document tool inside the browser and why files never reach a server.")
   },
   {
     path: "/contact/",
     title: "Contact",
     description: "Support, legal and press contact details for SYSUE Office.",
-    body: contactBody
+    body: contactBody,
+    schema: () =>
+      companyPageSchema("/contact/", "ContactPage", "Contact", "Support, legal and press contact details for the SYSUE Office document suite.")
   }
 ];
 
@@ -240,6 +246,7 @@ for (const page of LEGAL) {
         title: `${page.title} | ${SITE.name}`,
         description: page.description,
         path: page.path,
+        schema: page.schema ? page.schema() : [],
         body: page.body(),
         bodyClass: "legal"
       })
@@ -275,6 +282,13 @@ write(
     `browser tab. Files are read from disk into browser RAM, converted by ` +
     `JavaScript engines already present in the page, and returned as a download. ` +
     `There is no upload endpoint, no server-side storage and no account.\n\n` +
+    `## Entity\n\n` +
+    `- Name: ${SITE.name}\n` +
+    `- Legal name: ${SITE.legalName}\n` +
+    `- Website: ${SITE.origin}/\n` +
+    `- Positioning: a portfolio of free, local-first browser utilities under the ${SITE.legalName} (SYSUE) conglomerate, where files stay on the user's device.\n` +
+    `- Methodology: ${SITE.origin}/about/#methodology\n` +
+    `- Privacy: ${SITE.origin}/privacy/\n\n` +
     `## Execution guarantees\n\n` +
     `- Processing location: browser RAM on the user's device\n` +
     `- Data uploaded per conversion: 0 bytes\n` +
@@ -814,6 +828,106 @@ for (const src of new Set(loader.WORKER_ONLY_ENGINES)) {
 }
 for (const src of loader.PAGE_ENGINES) {
   if (!fs.existsSync(path.join(out, src.replace(/^\//, "")))) failures.push(`missing page engine: ${src}`);
+}
+
+/* -------------------------------------------- metadata and schema guard ---
+   Every indexable page must hold one self referencing canonical, one meta
+   description and a title and description no other page repeats. Every
+   JSON-LD block must parse, every @id must appear once per page, and each
+   tool page must carry the five entity blocks the templates promise. The
+   FAQ block and the visible FAQ must hold the same number of items. */
+const titlesSeen = new Map();
+const descriptionsSeen = new Map();
+const TOOL_TYPES = ["Organization", "WebSite", "SoftwareApplication", "HowTo", "FAQPage", "BreadcrumbList", "WebPage"];
+
+function urlPathOf(where) {
+  if (where === "index.html") return "/";
+  return "/" + where.replace(/index\.html$/, "");
+}
+
+for (const file of pageFiles) {
+  const where = path.relative(out, file).split(path.sep).join("/");
+  if (where === "404.html") continue;
+  const text = fs.readFileSync(file, "utf8");
+  const pagePath = urlPathOf(where);
+
+  const title = (text.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
+  if (!title.trim()) failures.push(`page ${where} has an empty title`);
+  if (titlesSeen.has(title)) failures.push(`title is not unique: "${title}" on ${where} and ${titlesSeen.get(title)}`);
+  else titlesSeen.set(title, where);
+
+  const desc = (text.match(/<meta name="description" content="([^"]*)">/) || [])[1] || "";
+  if (desc.trim().length < 50) failures.push(`page ${where} has a meta description shorter than 50 characters`);
+  if (descriptionsSeen.has(desc)) failures.push(`meta description is not unique on ${where}`);
+  else descriptionsSeen.set(desc, where);
+
+  const canonicals = [...text.matchAll(/<link rel="canonical" href="([^"]*)">/g)].map((match) => match[1]);
+  const expectedCanonical = SITE.origin + BASE + pagePath.slice(1);
+  if (canonicals.length !== 1) failures.push(`page ${where} holds ${canonicals.length} canonical links, expected 1`);
+  else if (canonicals[0] !== expectedCanonical) {
+    failures.push(`page ${where} canonical is ${canonicals[0]}, expected ${expectedCanonical}`);
+  }
+
+  const blocks = [...text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+  if (!blocks.length) failures.push(`page ${where} holds no JSON-LD`);
+  const ids = new Set();
+  const types = new Set();
+  let faqQuestions = [];
+  for (const block of blocks) {
+    let data;
+    try {
+      data = JSON.parse(block);
+    } catch (error) {
+      failures.push(`page ${where} has invalid JSON-LD: ${error.message}`);
+      continue;
+    }
+    for (const item of Array.isArray(data) ? data : [data]) {
+      if (!String(item["@context"] || "").includes("schema.org")) {
+        failures.push(`page ${where} has a JSON-LD block without a schema.org context`);
+      }
+      if (item["@type"]) types.add(item["@type"]);
+      if (item["@id"]) {
+        if (ids.has(item["@id"])) failures.push(`page ${where} repeats @id ${item["@id"]}`);
+        ids.add(item["@id"]);
+      }
+      if (item["@type"] === "FAQPage") faqQuestions = (item.mainEntity || []).map((q) => q.name);
+      if (item["@type"] === "Organization") {
+        if (item.name !== SITE.name) failures.push(`page ${where} Organization name is "${item.name}", expected "${SITE.name}"`);
+        if (item.legalName !== SITE.legalName) failures.push(`page ${where} Organization legalName drifts from ${SITE.legalName}`);
+        if (item.url !== SITE.origin + "/") failures.push(`page ${where} Organization url is not ${SITE.origin}/`);
+      }
+    }
+  }
+
+  const isTool = TOOLS.some((tool) => tool.path === pagePath);
+  if (isTool) {
+    for (const type of TOOL_TYPES) {
+      if (!types.has(type)) failures.push(`tool page ${where} is missing the ${type} block`);
+    }
+    const details = (text.match(/<details>/g) || []).length;
+    if (details !== faqQuestions.length) {
+      failures.push(`tool page ${where} shows ${details} FAQ items but FAQPage marks up ${faqQuestions.length}`);
+    }
+    for (const question of faqQuestions) {
+      if (!text.includes(`<summary>${question.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</summary>`)) {
+        failures.push(`tool page ${where} FAQ schema asks a question the page does not show: ${question}`);
+      }
+    }
+
+    const tool = TOOLS.find((entry) => entry.path === pagePath);
+    const answer = TOOL_ANSWERS[tool.id];
+    const words = answer ? answer.trim().split(/\s+/).length : 0;
+    if (!answer) failures.push(`tool ${tool.id} has no direct answer`);
+    else if (words < 40 || words > 60) failures.push(`tool ${tool.id} direct answer is ${words} words, expected 40 to 60`);
+    else if (!text.includes(answer)) failures.push(`tool page ${where} does not show its direct answer`);
+  }
+}
+
+for (const tool of TOOLS) {
+  if (!TOOL_ANSWERS[tool.id]) failures.push(`answers.mjs is missing tool ${tool.id}`);
+}
+for (const id of Object.keys(TOOL_ANSWERS)) {
+  if (!TOOLS.some((tool) => tool.id === id)) failures.push(`answers.mjs names unknown tool ${id}`);
 }
 
 const stagingOrigin = SITE.origin !== PRODUCTION_ORIGIN;

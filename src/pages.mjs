@@ -5,6 +5,7 @@
    ========================================================================== */
 
 import { SITE, HUBS, TOOLS, toolsForHub, relatedTools, HUB_BY_ID } from "./tools.mjs";
+import { TOOL_ANSWERS } from "./answers.mjs";
 import { adSlot, esc } from "./layout.mjs";
 
 /* ------------------------------------------------------------- primitives */
@@ -49,6 +50,49 @@ const breadcrumbBlock = (items) => `<nav class="breadcrumb" aria-label="Breadcru
 </nav>`;
 
 const sectionKicker = (text) => `<span class="kicker section-kicker">${esc(text)}</span>`;
+
+/* Answer engine block: one plain paragraph that answers the page question
+   before any marketing copy. It sits under the workspace, so it never pushes
+   the tool down the page. */
+const answerBlock = (tool) => {
+  const answer = TOOL_ANSWERS[tool.id];
+  if (!answer) return "";
+  return `<section class="answer" id="answer">
+  <span class="kicker section-kicker">Direct answer</span>
+  <h2>${esc(tool.title)}: the short answer</h2>
+  <p>${esc(answer)}</p>
+  <p class="answer-note">This answer describes the tool on this page. The <a href="/about/#methodology">methodology notes</a> explain how the local execution claim is checked.</p>
+</section>`;
+};
+
+/* Generative engine block: a comparison an engine can quote, with only
+   claims the code proves. The rows are identical on every tool page. */
+const COMPARE_ROWS = [
+  ["Where the file is processed", "Inside this browser tab, in device memory", "On a remote server you cannot see"],
+  ["Upload step", "None. The picker or drop zone reads the file straight into memory", "The file is sent over the network before work starts"],
+  ["Server copy of the file", "0 bytes. No bucket, no queue, no content log", "A copy exists on the provider infrastructure"],
+  ["Account needed", "Not required", "Often required, sometimes with a daily limit"],
+  ["Works offline", "Yes, once the page has loaded", "No. The conversion needs a connection"],
+  ["Cost", "Free. Funded by labelled display ads", "Free tier with limits, or a paid plan"]
+];
+
+const compareBlock = (tool) => `<section class="section" id="compare">
+  <div class="section-head">
+    ${sectionKicker("Comparison")}
+    <h2>Local-first vs cloud upload</h2>
+    <p>${esc(tool.title)} runs on your device. The table shows what changes when a converter uploads the file instead.</p>
+  </div>
+  <div class="compare-wrap">
+    <table class="compare">
+      <caption class="sr-only">Local browser processing compared with a cloud upload converter</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">SYSUE Office (local-first)</th><th scope="col">Cloud upload converter</th></tr></thead>
+      <tbody>${COMPARE_ROWS.map(
+        ([item, local, cloud]) =>
+          `<tr><th scope="row">${esc(item)}</th><td class="local">${esc(local)}</td><td>${esc(cloud)}</td></tr>`
+      ).join("\n        ")}</tbody>
+    </table>
+  </div>
+</section>`;
 
 /* ------------------------------------------------------------------ param */
 function paramField(p) {
@@ -439,6 +483,8 @@ export function homeSchema() {
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
+      "@id": SITE.origin + "/#faq",
+      url: SITE.origin + "/",
       mainEntity: siteFaqs.map((f) => ({
         "@type": "Question",
         name: f.q,
@@ -454,7 +500,8 @@ export function homeSchema() {
       url: SITE.origin + "/",
       description: SITE.description,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      publisher: { "@type": "Organization", name: SITE.legalName, url: SITE.origin }
+      publisher: { "@id": SITE.origin + "/#organization" },
+      inLanguage: "en"
     }
   ];
 }
@@ -528,6 +575,8 @@ export function toolBody(tool) {
 
       ${workspace(tool)}
 
+      ${answerBlock(tool)}
+
       ${adSlot("download")}
 
       <section class="section" style="padding:36px 0 0" id="how">
@@ -539,6 +588,8 @@ export function toolBody(tool) {
         </div>
       </section>
 
+      ${compareBlock(tool)}
+
       ${adSlot("leaderboard")}
 
       <section class="section" style="padding:36px 0 0" id="faq">
@@ -547,8 +598,12 @@ export function toolBody(tool) {
       </section>
 
       <section class="section" style="padding:36px 0 0">
-        <div class="section-head"><h2>Related tools</h2></div>
+        <div class="section-head">
+          <h2>Related tools</h2>
+          <p>More ${esc(hub.short)} operations, each with the same on-device processing. <a href="${hub.path}">See all ${esc(hub.short)} tools</a>.</p>
+        </div>
         <div class="related">${related.map((t) => `<a href="${t.path}">${esc(t.title)}</a>`).join("")}</div>
+        <p class="small" style="margin-top:18px">Result wrong or the file failed? <a href="/contact/">Send feedback</a> with the tool name and browser version.</p>
       </section>
     </div>
 
@@ -703,7 +758,7 @@ export function aboutBody() {
     "A document suite built on one constraint: the file never leaves the machine that opened it.",
     "11 November 2026",
     `<h2>What this is</h2>
-      <p>${esc(SITE.name)} is a browser-based document utility suite operated by ${esc(SITE.legalName)}. It covers twenty operations across PDF, Word, Excel and PowerPoint, from merging contracts to exporting a spreadsheet as CSV.</p>
+      <p>${esc(SITE.name)} (${esc(SITE.domain)}) is a portfolio of free, local-first browser utilities under ${esc(SITE.legalName)}, the SYSUE conglomerate. It covers twenty operations across PDF, Word, Excel and PowerPoint, from merging contracts to exporting a spreadsheet as CSV, and every file stays on the user's device.</p>
       <h2>Why it exists</h2>
       <p>Most online converters work by uploading your file to a server, converting it there and returning a link. That model requires trust in a retention policy, a deletion schedule and the security of somebody else's infrastructure. It also creates a copy of your document you cannot see.</p>
       <p>This suite removes the upload step. Parsing, conversion and file writing are performed by JavaScript engines loaded with the page. The only copy of the file is the one your browser holds while the tab is open.</p>
@@ -713,6 +768,15 @@ export function aboutBody() {
         <li><strong>Client engines.</strong> pdf-lib and pdf.js for PDF, Mammoth and docx for Word, SheetJS for Excel, PptxGenJS for PowerPoint, jsPDF for typesetting.</li>
         <li><strong>Structural advertising.</strong> Labelled ad slots with reserved dimensions, placed outside the interaction path so the workspace never shifts.</li>
       </ul>
+      <h2 id="methodology">Methodology</h2>
+      <p>Each claim on this site is testable from the page itself.</p>
+      <ul>
+        <li><strong>No upload endpoint.</strong> The application has no route that accepts a file. Open the browser developer tools, select the Network panel, then run a conversion. It shows no document request.</li>
+        <li><strong>Local engines.</strong> The conversion libraries ship with the page from this domain and run against an in-memory copy of the file. Their names are listed above and in the home page architecture section.</li>
+        <li><strong>No retention.</strong> The output is a temporary object URL inside the tab. Reloading or closing the page ends it, and nothing is written to a server.</li>
+        <li><strong>Visible limits.</strong> Where a format cannot be read, such as a scanned PDF without a text layer, the workspace reports it. The copy does not claim OCR that the code does not run.</li>
+      </ul>
+      <p>Advertising and Google sign in are the only third party services. The ad slots are labelled, and the <a href="/privacy/">Privacy Policy</a> explains what those services receive.</p>
       <h2>Limits we state plainly</h2>
       <p>Scanned PDFs without a text layer cannot be converted to text or spreadsheets without OCR, and the tools report that instead of inventing content. Layout fidelity for complex Word and PowerPoint files is approximate, because a browser engine re-typesets what it reads. Documents that require more memory than the tab can allocate will fail, and the workspace says so.</p>
       <h2>Company</h2>

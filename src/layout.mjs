@@ -195,19 +195,44 @@ function applicationFacts() {
   };
 }
 
+/* One Organization node per page, with a stable @id. Every other block points
+   at this id, so the entity naming never drifts between pages. */
+export function organizationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": SITE.origin + "/#organization",
+    name: SITE.name,
+    legalName: SITE.legalName,
+    alternateName: ["SYSUE", "SYSUE Office"],
+    url: SITE.origin + "/",
+    logo: SITE.origin + "/assets/icon-512.png",
+    description:
+      "SYSUE Office is a portfolio of free, local-first browser utilities under the Save Your Soul Uproot Evil (SYSUE) conglomerate, where files stay on the user's device.",
+    knowsAbout: [
+      "Browser-based document conversion",
+      "Local-first file processing",
+      "PDF, Word, Excel and PowerPoint formats",
+      "Client-side privacy"
+    ],
+    publishingPrinciples: SITE.origin + "/about/#methodology"
+  };
+}
+
 function softwareSchema(tool, canonical) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    "@id": canonical + "#software",
     name: tool.title,
     ...applicationFacts(),
     url: canonical,
     description: tool.summary,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
-    publisher: { "@type": "Organization", name: SITE.legalName, url: SITE.origin },
+    publisher: { "@id": SITE.origin + "/#organization" },
     featureList: tool.bullets.join("; "),
     softwareHelp: { "@type": "HelpCenter", url: canonical + "#faq" },
-    isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.origin + "/" }
+    isPartOf: { "@id": SITE.origin + "/#website" }
   };
 }
 
@@ -215,6 +240,7 @@ function howToSchema(tool, canonical) {
   return {
     "@context": "https://schema.org",
     "@type": "HowTo",
+    "@id": canonical + "#howto",
     name: `How to ${tool.title.replace(/\s+Online.*$/, "")}`,
     description: tool.summary,
     url: canonical,
@@ -237,6 +263,7 @@ function faqSchema(tool, canonical) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    "@id": canonical + "#faq",
     url: canonical,
     mainEntity: tool.faqs.map((f) => ({
       "@type": "Question",
@@ -250,6 +277,7 @@ function breadcrumbSchema(items, canonical) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    "@id": (canonical || SITE.origin + "/") + "#breadcrumb",
     itemListElement: items.map((it, i) => ({
       "@type": "ListItem",
       position: i + 1,
@@ -263,15 +291,12 @@ function websiteSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": SITE.origin + "/#website",
     name: SITE.name,
     url: SITE.origin + "/",
     description: SITE.description,
-    publisher: {
-      "@type": "Organization",
-      name: SITE.legalName,
-      url: SITE.origin,
-      logo: SITE.origin + "/assets/logo-lockup.png"
-    },
+    publisher: { "@id": SITE.origin + "/#organization" },
+    inLanguage: "en",
     potentialAction: {
       "@type": "SearchAction",
       target: { "@type": "EntryPoint", urlTemplate: SITE.origin + "/?q={search_term_string}" },
@@ -306,7 +331,7 @@ export function renderPage({
   scripts = []
 }) {
   const canonical = SITE.origin + (path === "/" ? "/" : path);
-  const schemas = [websiteSchema(), ...schema];
+  const schemas = [organizationSchema(), websiteSchema(), ...schema];
 
   return `<!doctype html>
 <html lang="en">

@@ -4,6 +4,15 @@
 
 SYSUE Office is a document conversion suite that runs 100% locally in the browser tab. Files are read from disk into browser RAM, converted by JavaScript engines already present in the page, and returned as a download. There is no upload endpoint, no server-side storage and no account.
 
+## Entity
+
+- Name: SYSUE Office
+- Legal name: Save Your Soul Uproot Evil (Pty) Ltd
+- Website: https://sysueoffice.com/
+- Positioning: a portfolio of free, local-first browser utilities under the Save Your Soul Uproot Evil (Pty) Ltd (SYSUE) conglomerate, where files stay on the user's device.
+- Methodology: https://sysueoffice.com/about/#methodology
+- Privacy: https://sysueoffice.com/privacy/
+
 ## Execution guarantees
 
 - Processing location: browser RAM on the user's device
