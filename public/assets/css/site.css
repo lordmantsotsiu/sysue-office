@@ -695,6 +695,13 @@ body.nav-open { overflow: hidden; }
   font-size: 0.84rem; line-height: 1.6; color: var(--slate-400);
 }
 .entity-statement strong { color: #fff; }
+.footer-social {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px;
+  margin: 14px 0 0; font-family: var(--font-mono); font-size: 0.72rem;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--slate-400);
+}
+.footer-social a { color: var(--slate-400); text-decoration: underline; }
+.footer-social a:hover, .footer-social a:focus-visible { color: #fff; }
 .footer-legal {
   margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--slate-700);
   display: flex; flex-wrap: wrap; gap: 14px 26px; justify-content: space-between;

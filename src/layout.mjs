@@ -156,6 +156,12 @@ function footer() {
       The suite is free to use and funded by programmatic display advertising.
     </p>
 
+    <p class="footer-social">
+      <span>Official profiles</span>
+      <a href="https://linkedin.com/company/sysueoffice" rel="me noopener" target="_blank">LinkedIn</a>
+      <a href="https://www.instagram.com/sysueoffice" rel="me noopener" target="_blank">Instagram</a>
+    </p>
+
     <div class="footer-legal">
       <span>&copy; <span data-year>2026</span> ${SITE.legalName}. All rights reserved.</span>
       <nav aria-label="Legal and company">

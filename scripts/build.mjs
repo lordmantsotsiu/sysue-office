@@ -879,6 +879,32 @@ function checkSameAs(where, list) {
   if (organizationSameAs === null) organizationSameAs = signature;
   else if (organizationSameAs !== signature) failures.push(`page ${where} Organization sameAs differs from the other pages`);
 }
+
+/* The visible footer must show the same profiles as the structured data, with
+   readable link text, so the markup and the entity claim never disagree. */
+function checkFooterProfiles(where, text, list) {
+  const block = (text.match(/<p class="footer-social">([\s\S]*?)<\/p>/) || [])[1];
+  if (!block) {
+    failures.push(`page ${where} has no footer profile links`);
+    return;
+  }
+  const links = [...block.matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => ({
+    href: match[1],
+    label: match[2].replace(/<[^>]+>/g, "").trim()
+  }));
+  if (!links.length) {
+    failures.push(`page ${where} footer profile block holds no links`);
+    return;
+  }
+  for (const link of links) {
+    if (!link.label) failures.push(`page ${where} footer profile link ${link.href} has no visible text`);
+  }
+  const shown = links.map((link) => link.href.toLowerCase()).sort().join("|");
+  const declared = (Array.isArray(list) ? list : []).map((href) => String(href).toLowerCase()).sort().join("|");
+  if (shown !== declared) {
+    failures.push(`page ${where} footer profile links do not match Organization sameAs`);
+  }
+}
 const TOOL_TYPES = ["Organization", "WebSite", "SoftwareApplication", "HowTo", "FAQPage", "BreadcrumbList", "WebPage"];
 
 function urlPathOf(where) {
@@ -937,6 +963,7 @@ for (const file of pageFiles) {
         if (item.legalName !== SITE.legalName) failures.push(`page ${where} Organization legalName drifts from ${SITE.legalName}`);
         if (item.url !== SITE.origin + "/") failures.push(`page ${where} Organization url is not ${SITE.origin}/`);
         checkSameAs(where, item.sameAs);
+        checkFooterProfiles(where, text, item.sameAs);
       }
     }
   }
