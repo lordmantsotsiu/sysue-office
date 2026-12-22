@@ -1,0 +1,17 @@
+# Normalise line endings in the repository, not in the working copy.
+# Text files are stored and checked out with LF, so a Windows checkout does
+# not report files as modified when only line endings differ.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
+*.zip binary
