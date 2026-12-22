@@ -476,7 +476,9 @@ export const TOOLS = [
     hub: "word",
     path: "/word-tools/word-to-excel/",
     title: "Convert Word Table to Excel Online Free",
-    h1: "Convert Word Table to Excel Online Free: Fully Private",
+    h1: "Convert Word to Excel Online Free: Tables to Spreadsheet",
+    meta:
+      "Convert Word to Excel online free. Pull every table from a .docx into a real .xlsx workbook with typed cells. No upload, no account, files stay on your device.",
     from: "DOCX",
     to: "XLSX",
     multiple: true,
@@ -554,7 +556,9 @@ export const TOOLS = [
     hub: "word",
     path: "/word-tools/merge-word/",
     title: "Merge Word Documents Online",
-    h1: "Merge Word Documents Online: Combine .docx Files Free",
+    h1: "Combine Word Documents Online: Free .docx Merge",
+    meta:
+      "Combine Word documents online free. Merge several .docx files into one in the order you choose. Runs in your browser: no upload, no account, no watermark.",
     from: "DOCX",
     to: "DOCX",
     multiple: true,

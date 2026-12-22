@@ -27,11 +27,11 @@ export const TOOL_ANSWERS = {
   "word-to-pdf":
     "SYSUE Office converts a Word .docx file to a print-ready PDF inside your browser tab. Mammoth reads the document, a local layout engine paints pages, and jsPDF writes the file. Tables, lists and inline images are kept. No file is uploaded, stored or sent to a server, and no Office licence is needed.",
   "word-to-excel":
-    "SYSUE Office converts tables from a Word .docx file to an Excel .xlsx workbook inside your browser tab. Mammoth turns the document into structured HTML, tables become worksheets, and SheetJS writes typed cells. Documents with no tables are reported. No file is uploaded, stored or sent to a server, and the workbook downloads to your device.",
+    "SYSUE Office converts Word documents to Excel inside your browser tab. It reads the .docx, turns every table into a worksheet with typed cells, and keeps header rows. Documents with no tables are reported. No file is uploaded, stored or sent to a server, and the .xlsx workbook downloads to your device.",
   "word-to-powerpoint":
     "SYSUE Office converts a Word .docx file to a PowerPoint .pptx deck inside your browser tab. Heading levels decide where slides break, headings become slide titles and paragraphs become bullets. You choose the theme and bullet limit. No file is uploaded, stored or sent to a server, and the deck downloads to your device.",
   "merge-word":
-    "SYSUE Office merges Word .docx files into one document inside your browser tab. Drop the files, drag them into reading order, and choose whether each source starts on a new page. Paragraphs, headings, lists and tables are kept in order. No file is uploaded, stored or sent to a server, and the merged document downloads to your device.",
+    "SYSUE Office combines Word .docx documents into one file inside your browser tab. Drop the files, drag them into reading order, and choose whether each source starts on a new page. Paragraphs, headings, lists and tables stay in order. No file is uploaded, stored or sent to a server, and the combined document downloads to your device.",
   "excel-to-word":
     "SYSUE Office converts an Excel .xlsx workbook to a Word .docx document inside your browser tab. Each worksheet becomes a formatted table with the sheet name as caption, and cell values are written as results, not formulas. No file is uploaded, stored or sent to a server, and the document downloads straight to your device.",
   "excel-to-powerpoint":

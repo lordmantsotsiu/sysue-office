@@ -194,7 +194,7 @@ for (const tool of TOOLS) {
       tool.path,
       renderPage({
         title: `${tool.h1} | ${SITE.name}`,
-        description: tool.summary.slice(0, 175),
+        description: tool.meta || tool.summary.slice(0, 175),
         path: tool.path,
         activeHub: tool.hub,
         schema: toolSchemas(tool),
