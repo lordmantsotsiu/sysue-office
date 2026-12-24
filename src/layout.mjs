@@ -165,6 +165,7 @@ function footer() {
     <div class="footer-legal">
       <span>&copy; <span data-year>2026</span> ${SITE.legalName}. All rights reserved.</span>
       <nav aria-label="Legal and company">
+        <a href="/guides/">Guides</a>
         <a href="/privacy/">Privacy Policy</a>
         <a href="/terms/">Terms of Service</a>
         <a href="/about/">About</a>

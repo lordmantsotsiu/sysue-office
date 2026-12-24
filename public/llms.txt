@@ -60,3 +60,9 @@ SYSUE Office is a document conversion suite that runs 100% locally in the browse
 - [Terms of service](https://sysueoffice.com/terms/)
 - [About](https://sysueoffice.com/about/)
 - [Contact](https://sysueoffice.com/contact/)
+
+## Guides
+
+- [How to Combine Word Documents Into One File](https://sysueoffice.com/guides/combine-word-documents/): A practical order of work for combining Word .docx files into one document: plan the reading order, fix headings and numbering, merge in the browser, then check the result.
+- [How to Convert Word Tables to Excel](https://sysueoffice.com/guides/word-tables-to-excel/): How to move tables from a Word .docx file into a real Excel workbook: check the table type, clean rows and merged cells, convert in the browser, then check cell types.
+- [How to Prepare a Report Pack for Email](https://sysueoffice.com/guides/prepare-a-report-pack/): A short workflow for sending a report pack: export the Word files to PDF, place the files in order, reduce the size, protect the file, then name it clearly.

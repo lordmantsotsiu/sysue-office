@@ -6,6 +6,7 @@
 
 import { SITE, HUBS, TOOLS, toolsForHub, relatedTools, HUB_BY_ID } from "./tools.mjs";
 import { TOOL_ANSWERS } from "./answers.mjs";
+import { GUIDES, GUIDE_FOR_TOOL, GUIDE_BY_PATH } from "./guides.mjs";
 import { adSlot, esc } from "./layout.mjs";
 
 /* ------------------------------------------------------------- primitives */
@@ -403,6 +404,26 @@ export function homeBody() {
   </div>
 </section>
 
+<section class="section" id="guides">
+  <div class="container">
+    <div class="section-head">
+      ${sectionKicker("Guides")}
+      <h2>Task guides for the jobs that bring people here</h2>
+      <p>Each guide answers a workflow question in full paragraphs, then opens the tool that performs the work.</p>
+    </div>
+    <div class="card-grid">
+      ${GUIDES.map(
+        (guide) => `<a class="card" href="${guide.path}">
+  <span class="ico">Guide</span>
+  <h3>${esc(guide.title)}</h3>
+  <p>${esc(guide.description)}</p>
+  <span class="go">Read guide</span>
+</a>`
+      ).join("\n")}
+    </div>
+  </div>
+</section>
+
 <section class="section" id="under-the-hood">
   <div class="container">
     <div class="section-head">
@@ -603,6 +624,7 @@ export function toolBody(tool) {
           <p>More ${esc(hub.short)} operations, each with the same on-device processing. <a href="${hub.path}">See all ${esc(hub.short)} tools</a>.</p>
         </div>
         <div class="related">${related.map((t) => `<a href="${t.path}">${esc(t.title)}</a>`).join("")}</div>
+        ${toolGuide(tool)}
         <p class="small" style="margin-top:18px">Result wrong or the file failed? <a href="/contact/">Send feedback</a> with the tool name and browser version.</p>
       </section>
     </div>
@@ -639,6 +661,15 @@ export function toolBody(tool) {
   </div>
 </section>
 </main>`;
+}
+
+/* One guide link on the tool page, for tasks that have a written workflow.
+   The map lives in guides.mjs, so the guide and the tool cannot drift. */
+function toolGuide(tool) {
+  const path = GUIDE_FOR_TOOL[tool.id];
+  const guide = path ? GUIDE_BY_PATH[path] : null;
+  if (!guide) return "";
+  return `<p class="small" style="margin-top:18px">Read the task guide: <a href="${guide.path}">${esc(guide.title)}</a></p>`;
 }
 
 /* ------------------------------------------------------------ legal pages */

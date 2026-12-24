@@ -15,6 +15,7 @@ import { renderPage } from "../src/layout.mjs";
 import { homeBody, homeSchema, hubBody, toolBody, privacyBody, termsBody, aboutBody, contactBody } from "../src/pages.mjs";
 import { hubSchema, toolSchemas, companyPageSchema } from "../src/schema.mjs";
 import { TOOL_ANSWERS } from "../src/answers.mjs";
+import { GUIDES, GUIDE_TOOLS, guideBody, guideIndexBody, guideSchema, guideIndexSchema } from "../src/guides.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "public");
@@ -254,6 +255,41 @@ for (const page of LEGAL) {
   );
 }
 
+/* -------------------------------------------------------------- guides ---
+   A small static guide layer. The pages hold prose only, so they use the same
+   shell, ad slots and CSP as every other page. The index is written first so
+   the guide breadcrumbs always have a live parent. */
+pages.push(
+  dirPage(
+    "/guides/",
+    renderPage({
+      title: `Task Guides for Document Work | ${SITE.name}`,
+      description:
+        "Short task guides for combining Word documents, converting Word tables to Excel and preparing a report pack to send. Each guide ends at the tool that does the work.",
+      path: "/guides/",
+      schema: guideIndexSchema(),
+      body: guideIndexBody(),
+      bodyClass: "legal"
+    })
+  )
+);
+
+for (const guide of GUIDES) {
+  pages.push(
+    dirPage(
+      guide.path,
+      renderPage({
+        title: `${guide.title} | ${SITE.name}`,
+        description: guide.description,
+        path: guide.path,
+        schema: guideSchema(guide),
+        body: guideBody(guide),
+        bodyClass: "legal"
+      })
+    )
+  );
+}
+
 /* ------------------------------------------------------------ 404 + misc */
 write(
   "404.html",
@@ -306,7 +342,10 @@ write(
     `- [Privacy policy](${SITE.origin}/privacy/)\n` +
     `- [Terms of service](${SITE.origin}/terms/)\n` +
     `- [About](${SITE.origin}/about/)\n` +
-    `- [Contact](${SITE.origin}/contact/)\n`
+    `- [Contact](${SITE.origin}/contact/)\n\n` +
+    `## Guides\n\n` +
+    GUIDES.map((guide) => `- [${guide.title}](${SITE.origin}${guide.path}): ${guide.description}`).join("\n") +
+    `\n`
 );
 
 write(
@@ -1096,6 +1135,84 @@ if (stagingOrigin) {
         (leaks.length > 5 ? `, and ${leaks.length - 5} more` : "")
     );
   }
+}
+
+/* ------------------------------------------------------------ link guard ---
+   Every internal href in the built pages must land on a file this build wrote,
+   and it must not bounce through a vercel.json redirect. The four legal routes
+   are checked on every page, because a missing footer link is a trust problem
+   before it is a crawl problem. The guide pages must also link to the tools
+   they name, so a reader can finish the task without searching. */
+const builtPageSet = new Set(pages);
+const internalRedirects = new Set();
+{
+  let config = null;
+  try {
+    config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  } catch {
+    /* cspHeader() already fails the build on a file that does not parse. */
+  }
+  for (const rule of (config && config.redirects) || []) {
+    if (typeof rule.source === "string") internalRedirects.add(rule.source);
+  }
+}
+
+const LEGAL_LINKS = ["/about/", "/privacy/", "/terms/", "/contact/"];
+const INTERNAL_EXT = /\.(png|jpe?g|svg|webp|ico|css|js|xml|txt|woff2?|pdf)$/i;
+
+function internalTarget(href) {
+  const clean = href.split(/[?#]/)[0];
+  if (!clean.startsWith("/")) return null;
+  let rel = BASE === "/" ? clean.slice(1) : clean.replace(new RegExp(`^${BASE}`), "");
+  if (rel === "") return path.join(out, "index.html");
+  if (rel.endsWith("/")) return path.join(out, rel, "index.html");
+  if (INTERNAL_EXT.test(rel)) return path.join(out, rel);
+  return path.join(out, rel, "index.html");
+}
+
+for (const file of pageFiles) {
+  const where = path.relative(out, file).split(path.sep).join("/");
+  const text = fs.readFileSync(file, "utf8");
+  const hrefs = new Set([...text.matchAll(/\bhref="([^"]+)"/g)].map((match) => match[1]));
+  for (const href of hrefs) {
+    if (/^(https?:|mailto:|tel:|#|\/\/)/i.test(href)) continue;
+    const source = href.split(/[?#]/)[0];
+    if (internalRedirects.has(source)) {
+      failures.push(`page ${where} links through the redirect ${source} instead of its final page`);
+      continue;
+    }
+    const target = internalTarget(href);
+    if (target && !fs.existsSync(target)) {
+      failures.push(`page ${where} holds a broken internal link: ${href}`);
+    }
+  }
+  for (const legal of LEGAL_LINKS) {
+    if (!hrefs.has(legal)) failures.push(`page ${where} does not link to ${legal}`);
+  }
+}
+
+for (const guide of GUIDES) {
+  const file = path.join(out, guide.path, "index.html");
+  if (!fs.existsSync(file)) {
+    failures.push(`guide page was not written: ${guide.path}`);
+    continue;
+  }
+  const text = fs.readFileSync(file, "utf8");
+  for (const tool of TOOLS) {
+    if (!GUIDE_TOOLS[guide.path] || !GUIDE_TOOLS[guide.path].includes(tool.id)) continue;
+    if (!text.includes(`href="${tool.path}"`)) failures.push(`guide ${guide.path} does not link to ${tool.path}`);
+  }
+}
+
+/* ------------------------------------------------------------- dash guard ---
+   House style: no em dash and no en dash in any page a reader can see. The
+   check runs on the built HTML and llms.txt, not on third party engine code. */
+const DASHES = /[\u2013\u2014]/g;
+for (const file of [...pageFiles, path.join(out, "llms.txt")]) {
+  if (!fs.existsSync(file)) continue;
+  const where = path.relative(out, file).split(path.sep).join("/");
+  const hits = fs.readFileSync(file, "utf8").match(DASHES);
+  if (hits) failures.push(`page ${where} holds ${hits.length} em or en dash character(s)`);
 }
 
 if (failures.length) {
